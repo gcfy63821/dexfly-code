@@ -54,3 +54,14 @@ def test_button_release_and_sensor_frame():
     np.testing.assert_array_equal(controller.step(frame, False), np.ones(22))
     second = controller.step(frame, True)
     np.testing.assert_allclose(first, second, atol=0, rtol=0)
+
+
+def test_joint_prompt_uses_training_normalization():
+    runtime = StudentRuntime(ROOT / "checkpoints/joint_prompt/seed42/student.pt")
+    q = runtime.offset.cpu().numpy() + .37 * runtime.scale.cpu().numpy()
+    result = runtime.step(np.zeros(107), goal_q=q)
+    np.testing.assert_allclose(runtime.frames[-1][107:], .37, atol=2e-7)
+    history = torch.as_tensor(np.repeat(runtime.frames[-1][None, None], 8, axis=1))
+    with torch.no_grad():
+        expected = (runtime.model(history)[0].clamp(-1, 1) * runtime.scale + runtime.offset).numpy()
+    np.testing.assert_allclose(result, expected, atol=0)

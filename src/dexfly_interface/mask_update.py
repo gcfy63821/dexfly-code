@@ -116,7 +116,7 @@ def train(arm, round_index, device, modes):
     metadata = dict(arm=arm, online_dagger_round=round_index,
                     training_states="online beta-mixed student physical rollouts",
                     action_supervision="teacher action at each student-visited state",
-                    reference_pool=str(OUT / "train496.json"),
+                    reference_pool=[json.loads((arm_root / f"samples_r{round_index:02d}_{mode}" / "recipe.json").read_text())["manifest"] for mode in modes],
                     beta=[1., .75, .5, .25, 0.][(round_index - 1) // 4],
                     replay_capacity=200000, replay_size=n, replay_epochs=5,
                     replay_batch_size=512, optimizer="AdamW", learning_rate=5e-5,

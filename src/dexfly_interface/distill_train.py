@@ -336,13 +336,17 @@ try:
         from .hand_symmetry import HandSymmetry
         from .paired_dagger import update_paired
         symmetry = HandSymmetry(a.symmetry_mapping, env.device)
+        left_saved = (
+            torch.load(a.resume.parent / "left_final/student.pt", map_location="cpu", weights_only=False)
+            if a.resume else saved
+        )
         with torch.random.fork_rng(devices=[torch.cuda.current_device()] if str(env.device).startswith("cuda") else []):
-            learner_left = DaggerLearner(saved, env.device, a.replay_capacity)
+            learner_left = DaggerLearner(left_saved, env.device, a.replay_capacity)
         learner_left.replay = learner.replay
     if a.resume and a.algorithm == "dexx":
         learner.restore(a.resume, a.replay_path)
         if learner_left is not None:
-            learner_left.restore(a.resume / "left_final", a.replay_path)
+            learner_left.restore(a.resume.parent / "left_final", a.replay_path)
     if a.resume and a.algorithm == "mixed" and a.architecture:
         learner.restore(a.resume)
     if a.resume and a.algorithm == "mixed" and not a.architecture:

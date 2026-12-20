@@ -84,7 +84,8 @@ class StudentRuntime:
             q = np.asarray(goal_q, dtype=np.float32)
             if q.shape != (22,) or not np.isfinite(q).all():
                 raise ValueError("Joint prompt needs finite 22D desired q")
-            x = np.concatenate((x, q))
+            encoded_q = (q - self.offset.cpu().numpy()) / self.scale.cpu().numpy()
+            x = np.concatenate((x, encoded_q))
         self.frames.append(x.copy())
         h = np.stack([self.frames[0]] * (8 - len(self.frames)) + list(self.frames))
         history = torch.as_tensor(h[None], device=self.device)
