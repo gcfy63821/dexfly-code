@@ -20,8 +20,15 @@ TOOL_SCHEMAS = [
      'parameters': {'type': 'object', 'properties': {'grasp_id': {'type': 'integer'},
                                                    'name': {'type': 'string'}}}},
     {'name': 'dexfly_select_grasp', 'description': 'Select a grasp and return its pregrasp pose and goal',
-     'parameters': {'type': 'object', 'properties': {'grasp_id': {'type': 'integer'}},
+     'parameters': {'type': 'object', 'properties': {'grasp_id': {'type': 'integer'},
+                                                   'pregrasp_closure_percent': {'type': 'number', 'minimum': 0, 'maximum': 100}},
                     'required': ['grasp_id']}},
+    {'name': 'dexfly_set_pregrasp_closure', 'description': 'Set linear pregrasp closure: 0% reference pregrasp, 100% goal pose',
+     'parameters': {'type': 'object', 'properties': {'percent': {'type': 'number', 'minimum': 0, 'maximum': 100}},
+                    'required': ['percent']}},
+    {'name': 'dexfly_adjust_pregrasp_closure', 'description': 'Open or close the pregrasp by a relative percentage',
+     'parameters': {'type': 'object', 'properties': {'delta_percent': {'type': 'number'}},
+                    'required': ['delta_percent']}},
     {'name': 'dexfly_activate', 'description': 'Switch from pregrasp command to policy finger control',
      'parameters': {'type': 'object', 'properties': {}}},
     {'name': 'dexfly_release', 'description': 'Return to the selected pregrasp command',
@@ -46,6 +53,10 @@ class AgentToolHarness:
             return [asdict(row) for row in self.grasp.list_grasps(**args)]
         if name == 'dexfly_select_grasp':
             return asdict(self.grasp.select_grasp(**args))
+        if name == 'dexfly_set_pregrasp_closure':
+            return asdict(self.grasp.set_pregrasp_closure(**args))
+        if name == 'dexfly_adjust_pregrasp_closure':
+            return asdict(self.grasp.adjust_pregrasp_closure(**args))
         if name == 'dexfly_activate':
             self.grasp.activate()
             return self.call('dexfly_status')
@@ -54,7 +65,8 @@ class AgentToolHarness:
             return self.call('dexfly_status')
         if name == 'dexfly_status':
             return {'selected_grasp': None if self.grasp.selected is None
-                    else self.grasp.selected.grasp_id, 'button': self.grasp.button}
+                    else self.grasp.selected.grasp_id, 'button': self.grasp.button,
+                    'pregrasp_closure_percent': self.grasp.pregrasp_closure_percent}
         raise KeyError(f'Unknown agent tool: {name}')
 
     def tick(self, local_frame):

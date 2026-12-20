@@ -45,7 +45,7 @@ DexX-Force → hand-only references → teacher → student distillation
                                                └─ paired right/left students
 ```
 
-Start with [training](docs/TRAINING.md). [Checkpoint documentation](checkpoints/README.md) lists the shipped models and the input each one expects. [Inference documentation](docs/INFERENCE.md) shows how to send a pregrasp pose, activate the policy with a button, and keep wrist control outside the finger policy. The [agent tool example](agent_tools/README.md) exposes the pose banks and frozen joint-prompt policy through callable tools inside this repository.
+Start with [training](docs/TRAINING.md). [Checkpoint documentation](checkpoints/README.md) lists the shipped models and the input each one expects. [Inference documentation](docs/INFERENCE.md) shows how to send a pregrasp pose, activate the policy with a button, and keep wrist control outside the finger policy. The [agent tool example](agent_tools/README.md) exposes the pose banks and frozen joint-prompt policy through callable tools, including a linear 0–100% pregrasp closure option.
 
 The packaged checkpoints come from earlier training runs. Preparing a new dataset or running these commands does not turn those checkpoints into weights trained on the new split. A new training run must save its own outputs and report its own evaluation.
 

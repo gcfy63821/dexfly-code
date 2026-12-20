@@ -15,11 +15,14 @@ def main():
     parser.add_argument('--checkpoint', type=Path, required=True)
     parser.add_argument('--pose-bank', type=Path)
     parser.add_argument('--grasp-id', type=int, default=1)
+    parser.add_argument('--pregrasp-closure-percent', type=float, default=0,
+                        help='0 = reference pregrasp; 100 = goal hand pose')
     parser.add_argument('--feedback', type=Path, help='NPZ: local_frame [T,107], button [T]')
     parser.add_argument('--output', type=Path, help='Output NPZ: hand_target_rad [T,22]')
     args = parser.parse_args()
     harness = AgentToolHarness(args.checkpoint, pose_bank=args.pose_bank)
-    selected = harness.call('dexfly_select_grasp', grasp_id=args.grasp_id)
+    selected = harness.call('dexfly_select_grasp', grasp_id=args.grasp_id,
+                            pregrasp_closure_percent=args.pregrasp_closure_percent)
     print(json.dumps({'tools': TOOL_SCHEMAS,
                       'policy': harness.call('dexfly_describe'),
                       'selected': selected}, indent=2))

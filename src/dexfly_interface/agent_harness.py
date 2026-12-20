@@ -2,7 +2,7 @@
 
 The host owns feedback construction, the control clock, and actuator writes.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 from pathlib import Path
 
@@ -19,6 +19,7 @@ class PoseCandidate:
     prompt: dict
     pregrasp_q_rad: tuple[float, ...]
     source_key: str | None
+    pregrasp_closure_percent: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -139,6 +140,8 @@ class DexFlyGraspTool:
         self.hand_side = hand_side
         self.controller = None
         self.selected = None
+        self.base_pregrasp_q = None
+        self.pregrasp_closure_percent = 0.0
         self.button = False
 
     def describe(self):
@@ -154,15 +157,55 @@ class DexFlyGraspTool:
     def list_grasps(self, *, grasp_id=None, name=None):
         return self.grasps.search(grasp_id=grasp_id, name=name)
 
-    def select_grasp(self, grasp_id):
+    def select_grasp(self, grasp_id, pregrasp_closure_percent=0.0):
+        closure = self._closure_value(pregrasp_closure_percent)
         candidate = self.grasps.preview(grasp_id)
         self.controller = ButtonGraspInterface(
             self.checkpoint, candidate.pregrasp_q_rad, candidate.prompt["q"],
             device=self.device)
         self.controller.reset()
         self.selected = candidate
+        self.base_pregrasp_q = np.asarray(candidate.pregrasp_q_rad, dtype=np.float32)
         self.button = False
-        return candidate
+        return self.set_pregrasp_closure(closure)
+
+    @staticmethod
+    def _closure_value(percent):
+        if isinstance(percent, bool):
+            raise ValueError("Pregrasp closure percent must be a number from 0 to 100")
+        try:
+            value = float(percent)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Pregrasp closure percent must be a number from 0 to 100") from exc
+        if not np.isfinite(value) or not 0 <= value <= 100:
+            raise ValueError("Pregrasp closure percent must be from 0 to 100")
+        return value
+
+    def set_pregrasp_closure(self, percent):
+        """Interpolate pregrasp from its reference pose (0%) to goal (100%)."""
+        if self.controller is None:
+            raise RuntimeError("Select a grasp before adjusting pregrasp")
+        value = self._closure_value(percent)
+        fraction = np.float32(value / 100)
+        goal = np.asarray(self.selected.prompt["q"], dtype=np.float32)
+        adjusted = self.base_pregrasp_q + fraction * (goal - self.base_pregrasp_q)
+        self.controller.pregrasp_q = adjusted.copy()
+        self.pregrasp_closure_percent = value
+        self.selected = replace(self.selected, pregrasp_q_rad=tuple(float(x) for x in adjusted),
+                                pregrasp_closure_percent=value)
+        return self.selected
+
+    def adjust_pregrasp_closure(self, delta_percent):
+        """Button-like relative adjustment, saturating at 0% and 100%."""
+        if isinstance(delta_percent, bool):
+            raise ValueError("delta_percent must be a finite number")
+        try:
+            delta = float(delta_percent)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("delta_percent must be a finite number") from exc
+        if not np.isfinite(delta):
+            raise ValueError("delta_percent must be a finite number")
+        return self.set_pregrasp_closure(np.clip(self.pregrasp_closure_percent + delta, 0, 100))
 
     def activate(self):
         if self.controller is None:
@@ -177,6 +220,8 @@ class DexFlyGraspTool:
             self.controller.reset()
         self.button = False
         self.selected = None
+        self.base_pregrasp_q = None
+        self.pregrasp_closure_percent = 0.0
         self.controller = None
 
     def tick(self, local_frame):
