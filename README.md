@@ -1,4 +1,7 @@
-# DexFly
+# DexFly: Learning Interaction-Centric Dexterous Control with Sparse Prompts
+
+Ruoqu Chen, Weili Fu, Liangliang, Tianxing Zhou, Zihao Wang, Mingwei Qiu, Junqi Jing,<br>
+Feixiang Ruan, Liu Cao, Jiaxin Fang, Pingyue Sheng, Weikang Wan, Yuxiang Gao, Mengdi Xu
 
 ![DexFly system overview](assets/dexfly_head.png)
 
@@ -35,3 +38,31 @@ The previously prepared research pool contained 8,871 pure-hand references. The 
 CPU tests cover checkpoint loading, action output, prompt masks, button reset, masked-student updates, paired right/left optimizer resume, and the Agent tool. A fresh Isaac training run from this standalone checkout has not finished on a compatible GPU host; no new grasp success result is claimed here.
 
 The repository code is under the [MIT License](LICENSE). Third-party code, robot assets, data, and checkpoints have separate provenance in [third-party notices](THIRD_PARTY_NOTICES.md), [assets](assets/ASSETS.md), and [checkpoints](checkpoints/README.md). The original [figure PDF](DexFly_Head.pdf) is also included.
+
+## Citation
+
+If you find DexFly useful in your research, please consider citing our work.
+
+```bibtex
+@techreport{chen2026dexfly,
+  title       = {{DexFly}: Learning Interaction-Centric Dexterous Control with Sparse Prompts},
+  author      = {Chen, Ruoqu and
+                 Fu, Weili and
+                 {Liangliang} and
+                 Zhou, Tianxing and
+                 Wang, Zihao and
+                 Qiu, Mingwei and
+                 Jing, Junqi and
+                 Ruan, Feixiang and
+                 Cao, Liu and
+                 Fang, Jiaxin and
+                 Sheng, Pingyue and
+                 Wan, Weikang and
+                 Gao, Yuxiang and
+                 Xu, Mengdi},
+  institution = {Tsinghua University},
+  type        = {Technical Report},
+  year        = {2026},
+  url         = {https://ruoqu.cc/dexfly/}
+}
+```
