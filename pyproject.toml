@@ -15,7 +15,7 @@ simulation = ["gymnasium>=0.29", "imageio>=2.34"]
 dev = ["pytest>=8"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/dexfly_interface"]
+packages = ["src/dexfly_interface", "src/dexfly_training"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

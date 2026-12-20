@@ -2,8 +2,8 @@
 import numpy as np
 import torch
 
-from .hoi.benchmark.tactile_observation import tactile_proprio_frame
-from .hoi.interaction.grasp_student import grasp_observation, wrist_frame_from_palm_poses
+from .tactile_observation import tactile_proprio_frame
+from .grasp_student import grasp_observation, wrist_frame_from_palm_poses
 
 
 def local_frame_from_measurements(*, q, dq, previous_action_normalized,

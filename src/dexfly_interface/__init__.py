@@ -1,3 +1,3 @@
-"""DexFly interface: pure-hand data, training recipes, and student runtime."""
+"""Frozen DexFly policy inference, pose banks, and Agent tools."""
 
 __version__ = "0.1.0"

@@ -2,8 +2,8 @@
 import torch
 from torch import nn
 
-from dexfly_interface.hoi.interaction.hand_goal_student import HandGoalStudent
-from dexfly_interface.hoi.benchmark.hand_fk import HandFK
+from dexfly_interface.hand_goal_student import HandGoalStudent
+from dexfly_interface.hand_fk import HandFK
 from dexfly_interface.masked_goal import TIME_OFFSETS, finger_to_joint_mask, temporal_reference
 from dexfly_interface.contact_goal import gather_contact_goal
 

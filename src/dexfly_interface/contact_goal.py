@@ -2,7 +2,7 @@
 import torch
 from torch import nn
 
-from dexfly_interface.hoi.interaction.hand_goal_student import HandGoalStudent
+from dexfly_interface.hand_goal_student import HandGoalStudent
 
 ARMS = ("s6_contact_state", "s7_contact_position", "s8_temporal_contact")
 TIME_OFFSETS = (0., .1, .2, .4)

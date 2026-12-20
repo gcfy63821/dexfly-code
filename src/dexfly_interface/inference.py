@@ -6,7 +6,7 @@ import numpy as np
 import torch
 
 from .history_models import HistoryTransformer
-from .hoi.interaction.interface_student import InterfaceStudent
+from .interface_student import InterfaceStudent
 from .masked_goal import IndependentGoalStudent
 from .unified_goal import UnifiedGoalStudent
 

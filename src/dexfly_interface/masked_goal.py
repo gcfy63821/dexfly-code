@@ -2,8 +2,8 @@
 import torch
 from torch import nn
 
-from dexfly_interface.hoi.interaction.hand_goal_student import HandGoalStudent
-from dexfly_interface.hoi.benchmark.hand_fk import HandFK
+from dexfly_interface.hand_goal_student import HandGoalStudent
+from dexfly_interface.hand_fk import HandFK
 
 ARMS = ("s1_masked_joint", "s3_masked_tip", "s4_temporal_joint", "s5_masked_temporal_joint")
 TIME_OFFSETS = (0., .1, .2, .4)

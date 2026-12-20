@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_masked_and_unified_update_commands(tmp_path):
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src")
-    for arm, module in (("s1_masked_joint", "dexfly_interface.mask_update"),
-                        ("u1_mixed", "dexfly_interface.unified_update")):
+    for arm, module in (("s1_masked_joint", "dexfly_training.mask_update"),
+                        ("u1_mixed", "dexfly_training.unified_update")):
         output = tmp_path / arm
         command = [sys.executable, "-m", module, "--arm", arm, "--device", "cpu",
                    "--output-root", str(output)]

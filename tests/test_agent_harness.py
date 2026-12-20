@@ -76,7 +76,7 @@ def test_agent_tool_button_flow():
 
 
 def test_agent_tool_named_closure_controls():
-    from agent_tools.harness import AgentToolHarness, TOOL_SCHEMAS
+    from interface.agent_tools.harness import AgentToolHarness, TOOL_SCHEMAS
 
     harness = AgentToolHarness(CHECKPOINT)
     assert {'dexfly_set_pregrasp_closure', 'dexfly_adjust_pregrasp_closure'} <= {

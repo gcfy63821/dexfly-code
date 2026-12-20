@@ -3,9 +3,9 @@ from pathlib import Path
 
 import torch
 
-from dexfly_interface.dagger import DaggerLearner
-from dexfly_interface.hand_symmetry import HandSymmetry
-from dexfly_interface.paired_dagger import update_paired
+from dexfly_training.dagger import DaggerLearner
+from dexfly_training.hand_symmetry import HandSymmetry
+from dexfly_training.paired_dagger import update_paired
 
 
 ROOT = Path(__file__).resolve().parents[1]
