@@ -2,7 +2,7 @@
 
 The paired ``retargeted_sharpa_reference`` is used deliberately: the later
 ``heading_aligned_sharpa_reference`` changes world wrist/object frames.
-Object USD assets are resolved from the published cleaned Dexonomy version.
+Object USD assets are resolved from a matching prepared Dexonomy asset version.
 """
 from __future__ import annotations
 

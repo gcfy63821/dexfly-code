@@ -1,4 +1,4 @@
-"""Read published Sharpa HOI references and make teacher / RL64 task lists.
+"""Read prepared hand-only references and make teacher / student task lists.
 
 The published reference is a kinematic target, never a teacher action label.
 Teacher actions for DAgger are queried online in the simulator.
@@ -13,10 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-DEFAULT_ROOT = Path("/mnt/oss/datasets/hoi/dexonomy-sharpa/grasp1000-hand-only-v1-20261209")
-
-
-def read_cleaned_manifest(root: Path = DEFAULT_ROOT) -> list[dict]:
+def read_cleaned_manifest(root: Path) -> list[dict]:
     """Resolve the public manifest's relative paths against its mounted version root."""
     root = Path(root).resolve()
     rows = json.loads((root / "manifest.json").read_text())
@@ -160,12 +157,12 @@ def prepare(root: Path, output: Path, seed: int = 42, cache_root: Path | None = 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cleaned-root", type=Path, default=DEFAULT_ROOT)
+    parser.add_argument("--cleaned-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
         "--cache-root",
         type=Path,
-        help="Copy the published cleaned version to CPFS for a DSW without OSS mount",
+        help="Copy the prepared dataset to another local path before creating task lists",
     )
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()

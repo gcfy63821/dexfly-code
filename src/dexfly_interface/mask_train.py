@@ -22,8 +22,9 @@ def main():
     p.add_argument("--contact-bank-precontact", type=Path)
     p.add_argument("--contact-bank-legacy", type=Path)
     p.add_argument("--output-root", type=Path, required=True)
-    p.add_argument("--base-checkpoint", type=Path, default=Path(__file__).resolve().parents[2] / "checkpoints/base_hand_goal/student.pt")
-    p.add_argument("--isaac-run", type=Path, default=Path("/mnt/cpfs/workspace/DataEngine/scripts/run_isaac.sh"))
+    p.add_argument("--base-checkpoint", type=Path, default=Path(__file__).resolve().parents[2] / "checkpoints/student_init/student.pt")
+    p.add_argument("--isaac-run", type=Path, required=True,
+                   help="Path to the Isaac Lab Python launcher on this host")
     p.add_argument("--rounds", type=int, default=20)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--device", default="cuda:0")

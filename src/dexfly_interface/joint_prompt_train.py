@@ -42,7 +42,7 @@ os.environ.update(
     SHARPA_N_EPISODES=str(n),
     SHARPA_MIXED_REFERENCE_FILE=str(refs),
     SHARPA_SEQUENCE_FILE=str(refs),
-    SHARPA_DATA_ROOT=os.environ.get("SHARPA_DATA_ROOT", "/mnt/oss/datasets/hoi"),
+    SHARPA_DATA_ROOT=os.environ.get("SHARPA_DATA_ROOT", str(Path(__file__).resolve().parents[2] / "data")),
     SHARPA_WRIST_RANDOM="0",
 )
 settings = json.loads((T.parent / "params/hand_motion.json").read_text())

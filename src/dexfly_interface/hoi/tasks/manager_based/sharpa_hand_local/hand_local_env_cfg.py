@@ -51,7 +51,7 @@ from . import mdp
 from .mdp.commands import SpiderReferenceCommandCfg
 
 SIDE = "right"
-DATA_ROOT = os.environ.get("SHARPA_DATA_ROOT", "/data/spider_sharpa")
+DATA_ROOT = os.environ.get("SHARPA_DATA_ROOT", ".")
 TACTILE_SENSORS = [f"tactile_{f}" for f in ("thumb", "index", "middle", "ring", "pinky")]
 
 # The links that actually carry this reference's grasp, measured with

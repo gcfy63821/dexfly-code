@@ -1053,7 +1053,7 @@ class SpiderReferenceCommandCfg(CommandTermCfg):
     object_name: str = "object"
     side: str = "right"
 
-    data_root: str = "/data/spider_sharpa"
+    data_root: str = "."
     source: str | None = None
     """Defaults to `SHARPA_SOURCE` (or dexycb_lifted) at resolution time."""
     sequences: list[str] = []

@@ -33,7 +33,7 @@ args.output.mkdir(parents=True)
 refs = args.output / "references.json"
 refs.write_text(json.dumps([r["reference"] for r in rows]))
 os.environ.update(SHARPA_N_EPISODES=str(len(rows)), SHARPA_MIXED_REFERENCE_FILE=str(refs),
-                  SHARPA_SEQUENCE_FILE=str(refs), SHARPA_DATA_ROOT=os.environ.get("SHARPA_DATA_ROOT", "/mnt/oss/datasets/hoi"),
+                  SHARPA_SEQUENCE_FILE=str(refs), SHARPA_DATA_ROOT=os.environ.get("SHARPA_DATA_ROOT", str(Path(__file__).resolve().parents[2] / "data")),
                   SHARPA_WRIST_RANDOM="0")
 teacher_path = args.teacher
 settings = json.loads((teacher_path.parent / "params/hand_motion.json").read_text())

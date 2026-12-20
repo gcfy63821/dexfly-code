@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_released_students_load_and_act():
     paths = [
         "joint_prompt/seed42", "joint_prompt/seed43",
-        "mask_joint/round20", "mask_tip/round20", "mask_mixed/round20",
+        "mask_joint/final", "mask_tip/final", "mask_mixed/final",
         "paired/right_seed42", "paired/left_seed42",
         "paired/right_seed43", "paired/left_seed43",
     ]
@@ -26,7 +26,7 @@ def test_released_students_load_and_act():
 
 
 def test_unified_inactive_values_do_not_change_action():
-    runtime = StudentRuntime(ROOT / "checkpoints/mask_mixed/round20/student.pt")
+    runtime = StudentRuntime(ROOT / "checkpoints/mask_mixed/final/student.pt")
     packet = unified_joint_packet(np.zeros(22), [1, 0, 0, 0, 0])
     history = torch.zeros(1, 8, 107)
     with torch.no_grad():

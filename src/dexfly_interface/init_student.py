@@ -1,4 +1,4 @@
-"""Initialize the original RL64 H8x129 desired-q student from random weights."""
+"""Initialize an H8x129 joint-prompt student from random weights."""
 
 import argparse
 import json

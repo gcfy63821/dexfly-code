@@ -29,7 +29,7 @@ p.add_argument(
 p.add_argument(
     "--warmstart-no-wrist-xy",
     type=Path,
-    help="Convert a full-observation SONIC checkpoint, omit wrist XY from actor/critic; restart optimizers",
+    help="Convert a full-observation teacher checkpoint, omit wrist XY from actor/critic; restart optimizers",
 )
 p.add_argument("--num-envs", type=int, default=4096)
 p.add_argument("--iterations", type=int, default=2000)
@@ -76,7 +76,7 @@ import yaml
 
 stage = yaml.safe_load(a.config.read_text())
 if world_size > 1 and not stage.get("sonic"):
-    p.error("Multi-rank entry currently supports SONIC only")
+    p.error("Multi-rank entry currently supports this teacher recipe only")
 if a.warmstart_no_wrist_xyz and not stage.get("sonic", {}).get("no_wrist_xyz"):
     p.error("XYZ warmstart requires sonic.no_wrist_xyz")
 if a.warmstart_no_wrist_xy and not stage.get("sonic", {}).get("no_wrist_xy"):
@@ -87,7 +87,7 @@ if a.resume and stage.get("sonic"):
     ].get("sonic", {})
     for key, value in stage["sonic"].items():
         if previous_sonic.get(key) != value:
-            raise ValueError(f"SONIC resume configuration differs: {key}")
+            raise ValueError(f"Teacher resume configuration differs: {key}")
 if a.grasp_library:
     stage["grasp_library"] = str(a.grasp_library.resolve())
 if stage["stage"] == 3 and not stage.get("grasp_library") and not a.smoke:
@@ -119,7 +119,7 @@ params.mkdir()
 (params / "sequences.json").write_text(json.dumps(allocated, indent=2) + "\n")
 os.environ["SHARPA_MIXED_REFERENCE_FILE"] = str((params / "sequences.json").resolve())
 os.environ["SHARPA_SEQUENCE_FILE"] = os.environ["SHARPA_MIXED_REFERENCE_FILE"]
-os.environ.setdefault("SHARPA_DATA_ROOT", "/mnt/oss/datasets/hoi")
+os.environ.setdefault("SHARPA_DATA_ROOT", str(Path(__file__).resolve().parents[2] / "data"))
 os.environ["SHARPA_WRIST_RANDOM"] = "0"
 app = AppLauncher(a)
 code = 0

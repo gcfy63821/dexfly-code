@@ -1,68 +1,57 @@
 [
   {
     "name": "joint_prompt/seed42/student.pt",
-    "source": "/mnt/cpfs/workspace/rq_ws/outputs/contact_establishment_stable_rl_20261127/seed42/update_0064/student.pt",
     "path": "checkpoints/joint_prompt/seed42/student.pt",
     "bytes": 1110271
   },
   {
     "name": "joint_prompt/seed43/student.pt",
-    "source": "/mnt/cpfs/workspace/rq_ws/outputs/contact_establishment_stable_rl_20261127/seed43/update_0064/student.pt",
     "path": "checkpoints/joint_prompt/seed43/student.pt",
     "bytes": 1110271
   },
   {
-    "name": "mask_joint/round20/student.pt",
-    "source": "/mnt/cpfs/workspace/rq_ws/outputs/goal_representation_extension_20261207/arms/s1_masked_joint/round_20/student.pt",
-    "path": "checkpoints/mask_joint/round20/student.pt",
+    "name": "mask_joint/final/student.pt",
+    "path": "checkpoints/mask_joint/final/student.pt",
     "bytes": 635565
   },
   {
-    "name": "mask_tip/round20/student.pt",
-    "source": "/mnt/cpfs/workspace/rq_ws/outputs/goal_representation_extension_20261207/arms/s3_masked_tip/round_20/student.pt",
-    "path": "checkpoints/mask_tip/round20/student.pt",
+    "name": "mask_tip/final/student.pt",
+    "path": "checkpoints/mask_tip/final/student.pt",
     "bytes": 635565
   },
   {
-    "name": "mask_mixed/round20/student.pt",
-    "source": "/mnt/cpfs/workspace/rq_ws/outputs/goal_representation_extension_20261207/arms/u1_mixed/round_20/student.pt",
-    "path": "checkpoints/mask_mixed/round20/student.pt",
+    "name": "mask_mixed/final/student.pt",
+    "path": "checkpoints/mask_mixed/final/student.pt",
     "bytes": 1114033
   },
   {
     "name": "paired/right_seed42/student.pt",
-    "source": "/mnt/cpfs/workspace/rq_ws/outputs/symmetry_augmented_dagger_20261210/paired_seed42/episode_060/final/student.pt",
     "path": "checkpoints/paired/right_seed42/student.pt",
     "bytes": 1693788
   },
   {
     "name": "paired/left_seed42/student.pt",
-    "source": "/mnt/cpfs/workspace/rq_ws/outputs/symmetry_augmented_dagger_20261210/paired_seed42/episode_060/left_final/student.pt",
     "path": "checkpoints/paired/left_seed42/student.pt",
     "bytes": 1694044
   },
   {
     "name": "paired/right_seed43/student.pt",
-    "source": "/mnt/cpfs/workspace/rq_ws/outputs/symmetry_augmented_dagger_20261210/paired_seed43/episode_060/final/student.pt",
     "path": "checkpoints/paired/right_seed43/student.pt",
     "bytes": 1693788
   },
   {
     "name": "paired/left_seed43/student.pt",
-    "source": "/mnt/cpfs/workspace/rq_ws/outputs/symmetry_augmented_dagger_20261210/paired_seed43/episode_060/left_final/student.pt",
     "path": "checkpoints/paired/left_seed43/student.pt",
     "bytes": 1694044
   },
   {
-    "name": "teacher_mixed_v1/model.pt",
-    "source": "/mnt/cpfs/workspace/rq_ws/outputs/teacher_restored_button_direct_10200_20261125/train/seed42/button/segment_11450_12200/model_12200.pt",
-    "path": "checkpoints/teacher_mixed_v1/model.pt",
+    "name": "teacher/model.pt",
+    "path": "checkpoints/teacher/model.pt",
     "bytes": 35773167
   },
   {
-    "name": "base_hand_goal/student.pt",
-    "source": "/mnt/cpfs/workspace/rq_ws/outputs/hand_pose_goal_student_20261025/full_student_v1/student.pt",
-    "path": "checkpoints/base_hand_goal/student.pt",
+    "name": "student_init/student.pt",
+    "path": "checkpoints/student_init/student.pt",
     "bytes": 636598
   }
 ]

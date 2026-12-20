@@ -169,7 +169,7 @@ def _spider_scene(side: str) -> str | None:
     """Any SPIDER scene.xml for this side; they share one actuator block."""
     import os
 
-    root = pathlib.Path(os.environ.get("SPIDER_SCENE_ROOT", "/data/spider_sharpa/processed"))
+    root = pathlib.Path(os.environ.get("SPIDER_SCENE_ROOT", "."))
     found = sorted(root.glob(f"*/sharpa/{side}/*/scene.xml"))
     return str(found[0]) if found else None
 

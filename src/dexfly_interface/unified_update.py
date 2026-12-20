@@ -131,7 +131,7 @@ if __name__ == "__main__":
     parser.add_argument("--round", type=int, required=True, help="0 initializes; 1..20 trains")
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--output-root", type=Path, required=True)
-    parser.add_argument("--base-checkpoint", type=Path, default=Path(__file__).resolve().parents[2] / "checkpoints/base_hand_goal/student.pt")
+    parser.add_argument("--base-checkpoint", type=Path, default=Path(__file__).resolve().parents[2] / "checkpoints/student_init/student.pt")
     parser.add_argument("--modes", nargs="+", choices=("precontact", "legacy"), default=["precontact"])
     args = parser.parse_args()
     OUT = args.output_root
