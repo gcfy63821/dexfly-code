@@ -1,8 +1,5 @@
 # DexFly: Learning Interaction-Centric Dexterous Control with Sparse Prompts
 
-Ruoqu Chen, Weili Fu, Liangliang, Tianxing Zhou, Zihao Wang, Mingwei Qiu, Junqi Jing,<br>
-Feixiang Ruan, Liu Cao, Jiaxin Fang, Pingyue Sheng, Weikang Wan, Yuxiang Gao, Mengdi Xu
-
 ![DexFly system overview](assets/dexfly_head.png)
 
 DexFly is a learned finger-control interface for dexterous grasping. An operator, grasp planner, or agent guides the wrist and supplies a grasp prompt; the policy uses recent joint motion and fingertip forces to command 22 finger joints at 30 Hz. See the [DexFly project page](https://ruoqu.cc/dexfly/) for the system and demonstrations.
