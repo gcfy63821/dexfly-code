@@ -76,6 +76,24 @@ class StudentRuntime:
         self.frames.clear()
 
     @torch.no_grad()
+    def infer_history(self, history, *, goal_q):
+        """Return a normalized action for a host-owned H8x107 control loop.
+
+        Unlike ``step``, this method keeps no per-trial history. It is intended
+        for hosts that already collect and reset histories per environment.
+        """
+        if self.frame_width != 129:
+            raise ValueError("This host adapter supports joint-prompt checkpoints")
+        h = np.asarray(history, dtype=np.float32)
+        q = np.asarray(goal_q, dtype=np.float32)
+        if h.shape != (8, 107) or q.shape != (22,) or not np.isfinite(h).all() or not np.isfinite(q).all():
+            raise ValueError("Expected finite H8x107 feedback and 22D joint goal")
+        encoded_q = (q - self.offset.cpu().numpy()) / self.scale.cpu().numpy()
+        full = np.concatenate((h, np.broadcast_to(encoded_q, (8, 22))), axis=1)
+        action = self.model(torch.as_tensor(full[None], device=self.device))[0]
+        return action.clamp(-1, 1).cpu().numpy()
+
+    @torch.no_grad()
     def step(self, frame, *, goal_q=None, finger_mask=None, packet=None):
         x = np.asarray(frame, dtype=np.float32)
         if x.shape != (107,) or not np.isfinite(x).all():

@@ -11,6 +11,7 @@ This repository contains the simulation training pipeline, pretrained student mo
 | `scripts/` | Public commands for data preparation, teacher training, distillation, and student training |
 | `src/dexfly_interface/` | Simulation, policy, data, and inference implementation |
 | `deploy/` | Example of pregrasp → button activation → student inference on a recorded feedback trace |
+| `agent_tools/` | Callable Agent tool example for pose lookup, goal selection, and policy activation |
 | `data/` | Dataset format and source instructions; large datasets are downloaded separately |
 | `assets/` | Free-wrist Sharpa hand model and provenance |
 | `checkpoints/` | Shipped teacher and student weights, with model-specific input specifications |
@@ -42,7 +43,7 @@ DexX-Force → hand-only references → teacher → student distillation
                                                └─ paired right/left students
 ```
 
-Start with [training](docs/TRAINING.md). [Checkpoint documentation](checkpoints/README.md) lists the shipped models and the input each one expects. [Inference documentation](docs/INFERENCE.md) shows how to send a pregrasp pose, activate the policy with a button, and keep wrist control outside the finger policy.
+Start with [training](docs/TRAINING.md). [Checkpoint documentation](checkpoints/README.md) lists the shipped models and the input each one expects. [Inference documentation](docs/INFERENCE.md) shows how to send a pregrasp pose, activate the policy with a button, and keep wrist control outside the finger policy. The [agent tool example](agent_tools/README.md) exposes the pose banks and frozen joint-prompt policy through callable tools inside this repository.
 
 The packaged checkpoints come from earlier training runs. Preparing a new dataset or running these commands does not turn those checkpoints into weights trained on the new split. A new training run must save its own outputs and report its own evaluation.
 
