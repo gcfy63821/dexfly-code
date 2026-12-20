@@ -1,0 +1,134 @@
+action_delay_max_steps: 3
+action_smoothing_alpha: 0.4
+bounds_loss_coef: 0.0001
+control_dr: true
+control_dr_profile: poseobs
+final_object_reward: true
+final_reward_window: 10
+force_weight: 0
+full_reference_observation: true
+hand_weight: 0
+history_length: 8
+initialization_curriculum_steps: 0
+initialization_start_fraction: 0.3
+local_asset_fastpath: true
+lookahead_steps: 1
+object_goal_probability: 1
+object_goal_type: trajectory_waypoint
+object_mass_dr_kg:
+- 0.01
+- 0.15
+object_pose_dr:
+  bias_pos_m: 0.05
+  bias_rot_rad: 0.05
+  dropout: 0.02
+  latency_steps: 2
+  noise_pos_m: 0.008
+  noise_rot_rad: 0.06
+object_pose_fine_position_m: 0.03
+object_pose_fine_rotation_rad: 0.5235987755982988
+object_pose_fine_weight: 8
+object_position_decay: 40
+object_position_weight: 16
+object_progress_weight: 0
+object_rotation_decay: 2
+object_rotation_weight: 12
+open_hand_reset_probability: 0.0
+pattern_weights:
+- 1
+- 0
+- 0
+- 0
+- 0
+- 0
+- 0
+ppo:
+  desired_kl: 0.008
+  entropy_coef: 0.0001
+  init_noise_std: 1.0
+  learning_rate: 0.0002
+  mini_batch_size: 1024
+  num_learning_epochs: 5
+  num_steps_per_env: 32
+  value_loss_coef: 1
+real_hand_joint_limits: true
+reference_random_start: true
+reference_start_max_fraction: 0.98
+release_normalization: true
+reset_optimizer_on_resume: false
+retention_weight: 0
+reward_mode: object_only
+save_interval: 50
+schedule_ratios:
+- 1
+- 0
+- 0
+slip_weight: 0
+sonic:
+  bottleneck: continuous
+  future_frames: 6
+  future_spacing_s: 0.1
+  history_length: 8
+  latent_dim: 32
+  levels:
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  - 5
+  no_wrist_xyz: true
+  reconstruction_weight: 0.1
+spatial_augmentation:
+  curriculum_offset_steps: 0
+  curriculum_ramp_steps: 0
+  curriculum_start_steps: 0
+  translation_m:
+  - 0.15
+  - 0.15
+  - 0.0
+  yaw_rad: 1.5707963267948966
+stage: 2
+support_surface: true
+tip_std_m: 0.04
+tracking_reward_style: dexx
+wrist_offset:
+  curriculum_offset_steps: 0
+  curriculum_ramp_steps: 32000
+  curriculum_start_steps: 0
+  episode_ramp_steps: 30
+  probability: 0.75
+  rotation_rad:
+  - 0.0872664626
+  - 0.0872664626
+  - 0.0872664626
+  translation_m:
+  - 0.01
+  - 0.01
+  - 0.01

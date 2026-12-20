@@ -1,0 +1,173 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "0.1"
+    },
+    "action_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "skill": {
+      "const": "GRASP_AND_HOLD"
+    },
+    "perception_snapshot_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "type": "object",
+      "properties": {
+        "object_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "part_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "object_id",
+        "part_id"
+      ],
+      "additionalProperties": false
+    },
+    "wrist_source": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "const": "RECORDED_TRAJECTORY"
+        },
+        "source_clip_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wrist_trajectory_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "alignment_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "time_origin_s": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "mode",
+        "source_clip_id",
+        "wrist_trajectory_ref",
+        "alignment_id",
+        "time_origin_s"
+      ],
+      "additionalProperties": false
+    },
+    "hand": {
+      "type": "object",
+      "properties": {
+        "strategy": {
+          "enum": [
+            "PINCH",
+            "TRIPOD"
+          ]
+        },
+        "contacts": {
+          "type": "object",
+          "properties": {
+            "thumb": {
+              "enum": [
+                "REQUIRED",
+                "PREFERRED",
+                "FORBIDDEN",
+                "UNSPECIFIED"
+              ]
+            },
+            "index": {
+              "enum": [
+                "REQUIRED",
+                "PREFERRED",
+                "FORBIDDEN",
+                "UNSPECIFIED"
+              ]
+            },
+            "middle": {
+              "enum": [
+                "REQUIRED",
+                "PREFERRED",
+                "FORBIDDEN",
+                "UNSPECIFIED"
+              ]
+            },
+            "ring": {
+              "enum": [
+                "REQUIRED",
+                "PREFERRED",
+                "FORBIDDEN",
+                "UNSPECIFIED"
+              ]
+            },
+            "little": {
+              "enum": [
+                "REQUIRED",
+                "PREFERRED",
+                "FORBIDDEN",
+                "UNSPECIFIED"
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "preshape": {
+          "const": "AUTO"
+        },
+        "allow_posture_deviation": {
+          "const": true
+        }
+      },
+      "required": [
+        "strategy",
+        "contacts",
+        "preshape",
+        "allow_posture_deviation"
+      ],
+      "additionalProperties": false
+    },
+    "object_effect": {
+      "const": "HOLD_RELATIVE_TO_HAND"
+    },
+    "execution": {
+      "type": "object",
+      "properties": {
+        "allow_regrasp": {
+          "const": false
+        },
+        "hold_until": {
+          "const": "RELEASE_COMMAND"
+        }
+      },
+      "required": [
+        "allow_regrasp",
+        "hold_until"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "action_id",
+    "skill",
+    "perception_snapshot_id",
+    "target",
+    "wrist_source",
+    "hand",
+    "object_effect",
+    "execution"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Recorded-wrist V0 ActionSpec"
+}
