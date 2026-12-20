@@ -1,5 +1,7 @@
 # DexFly
 
+![DexFly system overview](assets/dexfly_head.png)
+
 DexFly is a learned finger-control interface for dexterous grasping. An operator, grasp planner, or agent guides the wrist and supplies a grasp prompt; the policy uses recent joint motion and fingertip forces to command 22 finger joints at 30 Hz. See the [DexFly project page](https://ruoqu.cc/dexfly/) for the system and demonstrations.
 
 This repository contains the simulation training pipeline, pretrained student models, and a Python inference interface. The training implementation is adapted from [Dex-X Lab](https://github.com/gcfy63821/dexx_lab) and extended here for a free-wrist hand, goal prompts, masked finger targets, and paired right/left distillation. The code runs independently of our research workspace.
