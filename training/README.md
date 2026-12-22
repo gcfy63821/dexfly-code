@@ -10,6 +10,8 @@ Follow [data preparation](DATA.md). The output includes teacher descriptors and 
 
 The included `src/dexfly_training/teacher_config.yaml` and `teacher_settings.json` define the starting recipe. Teacher training uses privileged simulation state and PPO:
 
+The default recipe enables hand tracking, reference-conditioned finger contact, no-slip, and excessive-force rewards, following the earlier teacher reward recipe. `force_weight: 0` is intentional: the contact reward adapter replaces the older bounded-force term. The shipped `checkpoints/teacher/model.pt` was trained with an earlier object-only recipe; changing this config does not change those weights.
+
 ```bash
 ISAAC_PY=/path/to/isaaclab/python.sh
 $ISAAC_PY training/scripts/train_teacher.py \

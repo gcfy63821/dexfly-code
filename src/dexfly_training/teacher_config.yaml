@@ -7,7 +7,7 @@ final_object_reward: true
 final_reward_window: 10
 force_weight: 0
 full_reference_observation: true
-hand_weight: 0
+hand_weight: 1.0
 history_length: 8
 initialization_curriculum_steps: 0
 initialization_start_fraction: 0.3
@@ -55,9 +55,13 @@ real_hand_joint_limits: true
 reference_random_start: true
 reference_start_max_fraction: 0.98
 release_normalization: true
+release_hand_contact_rewards:
+  absolute_hand_tracking: true
+  enabled: true
+  relative_hand_tracking: false
 reset_optimizer_on_resume: false
 retention_weight: 0
-reward_mode: object_only
+reward_mode: standard
 save_interval: 50
 schedule_ratios:
 - 1
