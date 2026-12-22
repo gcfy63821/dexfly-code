@@ -1,6 +1,8 @@
 # Pretrained models
 
-`INDEX.json` lists shipped files and byte sizes. `teacher/model.pt` is the privileged simulation teacher; `teacher/params/` contains its training settings. `student_init/student.pt` is an initialization checkpoint, not a trained grasp policy.
+`INDEX.json` lists shipped files and byte sizes. `teacher/model.pt` is the privileged simulation teacher; `teacher/params/` contains its final training settings. `student_init/student.pt` contains student initialization weights.
+
+The teacher was first trained with joint hand/object/contact rewards, then continued with object-only rewards. The bundled `teacher/params/hand_motion.json` describes the final continuation stage. See [the two-phase teacher recipe](../training/README.md#teacher) for both stages.
 
 | Model | Role | Input |
 | --- | --- | --- |
@@ -10,4 +12,4 @@
 | `mask_mixed/final/student.pt` | Joint/fingertip/contact combinations | Local history plus explicit modality and finger masks |
 | `paired/right_seed*/student.pt`, `paired/left_seed*/student.pt` | Separate right/left actors distilled from right-hand rollouts | Checkpoint-specific 8-frame prompt interface |
 
-The inference loader reads each checkpoint's metadata and normalization. Do not interchange prompt formats or apply right-hand joint ordering to a left-hand actor. The bundled weights are training artifacts from distinct runs; they are not a single checkpoint family trained on the newly converted public subset. Exact benchmark results belong to their original experiment records, not this package.
+The inference loader reads each checkpoint's metadata and normalization. Select the checkpoint for the intended prompt format and hand joint order. The bundled weights come from distinct research runs; benchmark results are recorded with their original experiments.
