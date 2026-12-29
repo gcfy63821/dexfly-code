@@ -105,8 +105,8 @@ class StudentRuntime:
                 raise ValueError("Joint prompt needs finite 22D desired q")
             encoded_q = (q - self.offset.cpu().numpy()) / self.scale.cpu().numpy()
             x = np.concatenate((x, encoded_q))
-        self.frames.append(x.copy())
-        h = np.stack([self.frames[0]] * (8 - len(self.frames)) + list(self.frames))
+        frames = [*self.frames, x][-8:]
+        h = np.stack([frames[0]] * (8 - len(frames)) + frames)
         history = torch.as_tensor(h[None], device=self.device)
         if self.arm == "combined":
             if packet is None:
@@ -120,4 +120,8 @@ class StudentRuntime:
             action = self.model(history, q, fm)
         else:
             action = self.model(history)
-        return (action[0].clamp(-1, 1) * self.scale + self.offset).cpu().numpy()
+        target = (action[0].clamp(-1, 1) * self.scale + self.offset).cpu().numpy()
+        if not np.isfinite(target).all():
+            raise ValueError("Nonfinite student target")
+        self.frames.append(x.copy())
+        return target

@@ -2,6 +2,8 @@
 
 ## Training update · 2026-12-29
 
+For the Sharpa right hand, we provide the example [deployment code](src/dexfly_interface/deployment.py) and a [step-by-step guide](deploy/README.md).
+
 The previous release included a teacher trained in multiple stages and students for real hardware. Those runs used internal data, and the earlier training code was adapted from one stage of that workflow.
 
 We revised and tested the training code. This update lets you [train DexFly from scratch](training/README.md#dexx-force-training) using the public [DexX-Force dataset](https://huggingface.co/datasets/Ruoqu/DexX-Force) and Dexonomy assets.
@@ -10,16 +12,18 @@ We tested teacher training on a single NVIDIA RTX PRO 5000 (72 GB) using [`teach
 
 The [evaluation example](training/README.md#grasp-evaluation-from-pregrasp) reports lift and five-second hold success rates for 31 objects. You can also evaluate each object at three scales and six masses.
 
+
 ![DexFly system overview](assets/dexfly_head.png)
 
 DexFly is a learned finger-control interface for dexterous grasping. An operator, grasp planner, or agent guides the wrist and supplies a grasp prompt; the policy uses recent joint motion and fingertip forces to command 22 finger joints at 30 Hz. See the [DexFly project page](https://ruoqu.cc/dexfly/) for the system and demonstrations.
 
-This repository has two entry points:
+Choose a starting point below.
 
 | Part | What it contains | Start here |
 | --- | --- | --- |
 | [Training](training/README.md) | Dexonomy hand-only conversion, privileged teacher training, student distillation, joint-prompt continuation, and masked-goal training | `training/scripts/` and `src/dexfly_training/` |
 | [Interface](interface/README.md) | Frozen student inference, pregrasp-to-button control, measured-trace replay, and an [Agent tool example](interface/agent_tools/README.md) | `interface/` and `src/dexfly_interface/` |
+| [Real-hand deployment](deploy/README.md) | Sharpa feedback, measured pregrasp history, one second of policy control and fixed-target hold | `deploy/replay.py` and `src/dexfly_interface/deployment.py` |
 
 The `dexfly_training` package contains the Isaac simulation environment and uses model and observation definitions from `dexfly_interface`. The `dexfly_interface` package runs frozen students independently. Robot assets and pretrained weights are in `assets/` and `checkpoints/`. Large datasets are downloaded separately. The training implementation is adapted from [Dex-X Lab](https://github.com/gcfy63821/dexx_lab) and extended for a free-wrist hand, goal prompts, masked finger targets, and paired right/left distillation.
 

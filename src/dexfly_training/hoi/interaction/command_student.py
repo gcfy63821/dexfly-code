@@ -6,6 +6,7 @@ import numpy as np
 import torch
 from torch import nn
 
+from dexfly_interface.sharpa import real_hand_frame, sharpa_sdk_f6_to_policy
 from dexfly_training.hoi.robots.constants import HAND_JOINT_SUFFIXES
 
 from .grasp_student import grasp_observation
@@ -13,56 +14,6 @@ from .grasp_student import grasp_observation
 PHASES = ("FORM", "HOLD", "RELEASE")
 FRAME_DIM = 107
 HISTORY = 8
-
-
-def sharpa_sdk_f6_to_policy(f6_xyz):
-    """Map the release SDK channel order to thumb,index,middle,ring,pinky."""
-    force = np.asarray(f6_xyz, np.float32)
-    if force.shape != (5, 3) or not np.isfinite(force).all():
-        raise ValueError("Expected five finite Sharpa F6 xyz vectors in SDK order")
-    return force[::-1].copy()
-
-
-def real_hand_frame(
-    q_rad, dq_rad_s, palm_twist, tip_force_local_N, tip_to_palm_rotation, force_valid
-):
-    """Build the 107D policy frame from measured real-hand quantities.
-
-    `tip_to_palm_rotation` is five 3x3 matrices from each elastomer frame to
-    the palm frame. All finger values must already follow the checkpoint's
-    `joint_names` order. The runtime fills the previous-action channels.
-    """
-    q = np.asarray(q_rad, np.float32)
-    dq = np.asarray(dq_rad_s, np.float32)
-    twist = np.asarray(palm_twist, np.float32)
-    force = np.asarray(tip_force_local_N, np.float32)
-    rotation = np.asarray(tip_to_palm_rotation, np.float32)
-    valid = np.asarray(force_valid, bool)
-    if (
-        q.shape != (22,)
-        or dq.shape != (22,)
-        or twist.shape != (6,)
-        or force.shape != (5, 3)
-        or rotation.shape != (5, 3, 3)
-        or valid.shape != (5,)
-    ):
-        raise ValueError("Expected q22,dq22,palm twist6,force5x3,rotation5x3x3,valid5")
-    if not all(np.isfinite(x).all() for x in (q, dq, twist, force, rotation)):
-        raise ValueError("Real hand measurements must be finite")
-    local = np.clip(np.where(valid[:, None], force, 0), -40, 40) / 10
-    palm = np.clip(np.einsum("fij,fj->fi", rotation, force), -40, 40) / 10
-    palm[~valid] = 0
-    return np.concatenate(
-        (
-            q,
-            dq,
-            np.zeros(22, np.float32),
-            twist,
-            local.flatten(),
-            palm.flatten(),
-            valid.astype(np.float32),
-        )
-    )
 
 
 def command_one_hot(grasp_id, phase, age_s, *, device=None, include_grasp_id=True, num_grasps=5):

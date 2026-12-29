@@ -2,12 +2,14 @@
 
 The host owns feedback construction, the control clock, and actuator writes.
 """
+from collections import deque
 from dataclasses import dataclass, replace
 import json
 from pathlib import Path
 
 import numpy as np
 
+from .deployment import GraspDeployment
 from .inference import StudentRuntime
 from .button_grasp import ButtonGraspInterface
 
@@ -130,8 +132,14 @@ class DexFlyGraspTool:
     moves the wrist, or writes to an actuator.
     """
 
-    def __init__(self, checkpoint, *, pose_bank=None, device="cpu", hand_side="right"):
-        self.policy = JointPromptPolicy(checkpoint, device=device, hand_side=hand_side)
+    def __init__(self, checkpoint, *, pose_bank=None, device="cpu", hand_side="right",
+                 real_hand=False):
+        if real_hand and hand_side != "right":
+            raise ValueError("Measured deployment supports the right hand only")
+        self.real_hand = real_hand
+        self.pregrasp_history = deque(maxlen=8)
+        self.policy = (GraspDeployment(checkpoint, device=device) if real_hand else
+                       JointPromptPolicy(checkpoint, device=device, hand_side=hand_side))
         self.grasps = PoseBank(pose_bank, joint_names=self.policy.joint_names)
         self.poses = (HandPoseBank(joint_names=self.policy.joint_names)
                       if hand_side == "right" else None)
@@ -147,7 +155,8 @@ class DexFlyGraspTool:
     def describe(self):
         return {"hand_side": self.hand_side, "control_hz": 30,
                 "joint_names": list(self.policy.joint_names),
-                "required_feedback": "calibrated local_frame [107] at 30 Hz",
+                "required_feedback": ("HandSample at 30 Hz with eight measured pregrasp frames"
+                                      if self.real_hand else "calibrated local_frame [107] at 30 Hz"),
                 "output": "22 finger joint position targets in radians",
                 "wrist_control": "external host"}
 
@@ -160,7 +169,7 @@ class DexFlyGraspTool:
     def select_grasp(self, grasp_id, pregrasp_closure_percent=0.0):
         closure = self._closure_value(pregrasp_closure_percent)
         candidate = self.grasps.preview(grasp_id)
-        self.controller = ButtonGraspInterface(
+        self.controller = self.policy if self.real_hand else ButtonGraspInterface(
             self.checkpoint, candidate.pregrasp_q_rad, candidate.prompt["q"],
             device=self.device)
         self.controller.reset()
@@ -189,7 +198,12 @@ class DexFlyGraspTool:
         fraction = np.float32(value / 100)
         goal = np.asarray(self.selected.prompt["q"], dtype=np.float32)
         adjusted = self.base_pregrasp_q + fraction * (goal - self.base_pregrasp_q)
-        self.controller.pregrasp_q = adjusted.copy()
+        if self.real_hand:
+            if self.button:
+                raise RuntimeError("Release before adjusting the measured pregrasp")
+            self.pregrasp_history.clear()
+        else:
+            self.controller.pregrasp_q = adjusted.copy()
         self.pregrasp_closure_percent = value
         self.selected = replace(self.selected, pregrasp_q_rad=tuple(float(x) for x in adjusted),
                                 pregrasp_closure_percent=value)
@@ -210,21 +224,42 @@ class DexFlyGraspTool:
     def activate(self):
         if self.controller is None:
             raise RuntimeError("Select a grasp before activation")
+        if self.real_hand and len(self.pregrasp_history) != 8:
+            raise RuntimeError("Collect eight measured pregrasp frames before activation")
         self.button = True
 
     def release(self):
         self.button = False
-
-    def reset(self):
+        self.pregrasp_history.clear()
         if self.controller is not None:
             self.controller.reset()
-        self.button = False
+
+    def reset(self):
+        self.release()
         self.selected = None
         self.base_pregrasp_q = None
         self.pregrasp_closure_percent = 0.0
         self.controller = None
 
-    def tick(self, local_frame):
+    def observe_pregrasp(self, sample, observed_s):
+        """Host only. Buffer fresh samples after reaching the selected pose."""
+        if not self.real_hand or self.selected is None or self.button:
+            raise RuntimeError("Select a measured pregrasp with the button released")
+        self.pregrasp_history.append((sample, observed_s))
+
+    def tick(self, local_frame, *, now_s=None):
         if self.controller is None:
             raise RuntimeError("Select a grasp before calling tick")
-        return self.controller.step(local_frame, self.button)
+        if not self.real_hand:
+            return self.controller.step(local_frame, self.button)
+        if not self.button:
+            return None
+        try:
+            if self.controller.mode == "idle":
+                self.controller.start(goal_q=self.selected.prompt["q"],
+                                      pregrasp_q=self.selected.pregrasp_q_rad,
+                                      history=self.pregrasp_history, now_s=now_s)
+            return self.controller.step(local_frame, now_s=now_s)
+        except Exception:
+            self.release()
+            raise

@@ -1,5 +1,7 @@
 # Inference and button interface
 
+For the right-hand Sharpa teleoperation workflow, see [Real-hand deployment](../deploy/README.md). It includes measured pregrasp history, action smoothing and a fixed target after 30 policy steps.
+
 `ReferenceGrasp` loads a pure-hand NPZ and derives the pregrasp hand pose and terminal joint goal. `ButtonGraspInterface` holds pregrasp with button 0, then uses the frozen student for button 1. Call `reset()` before each trial. The caller remains responsible for the wrist reference and for building the same calibrated 107D local feedback frame used in training. The interface outputs absolute 22D finger joint targets in radians; the actuator layer applies limits and smoothing.
 
 ```python

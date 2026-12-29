@@ -4,5 +4,5 @@ __pycache__/
 *.egg-info/
 .venv/
 outputs/
-examples/
+/examples/
 assets/isaac_runtime_libs_v1/

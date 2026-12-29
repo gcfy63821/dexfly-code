@@ -29,7 +29,7 @@ class ReferenceGrasp:
         if not len(closing):
             raise ValueError("Reference has no CLOSE phase")
         self.takeover_index = max(0, int(closing[0]) - 5)
-        self.anchor_q = self.q[int(closing[0]) - 1].copy()
+        self.anchor_q = self.q[max(0, int(closing[0]) - 1)].copy()
         self.goal_q = self.q[int(closing[-1])].copy()
 
     def make_pregrasp(self, joint_names, joint_limits_rad, opening_fraction=0.5):

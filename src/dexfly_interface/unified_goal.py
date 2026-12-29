@@ -45,6 +45,14 @@ class UnifiedGoalStudent(nn.Module):
         m = packet["modality_mask"]
         if not ((m == 0) | (m == 1)).all() or (m.sum(-1) < 1).any():
             raise ValueError("At least one modality must be active")
+        masks = [packet[key].flatten(1) for key in
+                 ("joint_mask", "tip_mask", "contact_mask", "object_mask")]
+        bits = torch.cat([*masks, packet["contact_pos_mask"].flatten(1)], dim=1)
+        if not ((bits == 0) | (bits == 1)).all():
+            raise ValueError("Goal validity masks must be binary")
+        available = torch.stack([mask.any(dim=1) for mask in masks], dim=1)
+        if not (available & m.bool()).any(dim=1).all():
+            raise ValueError("An active modality must contain a valid target")
         base = self.base
         _, hidden = base.history(base.frame((history - base.state_mean) / base.state_scale))
         times = history.new_tensor(TIME_OFFSETS)[None].expand(n, -1)

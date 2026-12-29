@@ -1,6 +1,6 @@
 """Example agent tool surface around the frozen DexFly grasp controller.
 
-Agent calls change intent or button state. A separate simulation host owns every
+Agent calls change intent or button state. A separate host owns every
 30 Hz feedback/control tick and every wrist or finger actuator write.
 """
 from dataclasses import asdict
@@ -39,9 +39,9 @@ TOOL_SCHEMAS = [
 
 
 class AgentToolHarness:
-    def __init__(self, checkpoint, *, pose_bank=None, device='cpu', hand_side='right'):
+    def __init__(self, checkpoint, *, pose_bank=None, device='cpu', hand_side='right', real_hand=False):
         self.grasp = DexFlyGraspTool(
-            checkpoint, pose_bank=pose_bank, device=device, hand_side=hand_side
+            checkpoint, pose_bank=pose_bank, device=device, hand_side=hand_side, real_hand=real_hand
         )
 
     def call(self, name, **args):
@@ -69,9 +69,12 @@ class AgentToolHarness:
                     'pregrasp_closure_percent': self.grasp.pregrasp_closure_percent}
         raise KeyError(f'Unknown agent tool: {name}')
 
-    def tick(self, local_frame):
-        """Host-only 30 Hz call. Returns desired finger joint positions in radians."""
-        return self.grasp.tick(local_frame)
+    def observe_pregrasp(self, sample, observed_s):
+        self.grasp.observe_pregrasp(sample, observed_s)
+
+    def tick(self, local_frame, *, now_s=None):
+        """Host only. Measured mode returns None while the host controls pregrasp."""
+        return self.grasp.tick(local_frame, now_s=now_s)
 
     def reset(self):
         """Host-only per-trial reset."""
