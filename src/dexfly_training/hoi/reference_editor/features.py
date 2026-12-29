@@ -1,9 +1,9 @@
-"""Rebuild all 61 SONIC reference fields; no old temporal bank is consumed."""
+"""Rebuild all 61 Tracking reference fields; no old temporal bank is consumed."""
 
 import torch
 
-from ..system0_v1.geometry import conjugate, multiply, relative_pose, rotate
-from ..system0_v1.sonic_reference import pack_reference, rotation_6d
+from ..control.geometry import conjugate, multiply, relative_pose, rotate
+from ..control.tracking_reference import pack_reference, rotation_6d
 
 
 def encode_reference(
@@ -85,7 +85,7 @@ def encode_timeline_samples(
     dt,
 ):
     """Shared training/evaluation encoder; source quaternions use wxyz."""
-    from ..system0_v1.geometry import conjugate, intrinsic_xyz_quaternion
+    from ..control.geometry import conjugate, intrinsic_xyz_quaternion
 
     palm = wrist[..., :3] + wrist.new_tensor([0.0, 0.0, 0.2])
     old_palm = old_wrist[..., :3] + old_wrist.new_tensor([0.0, 0.0, 0.2])

@@ -2,47 +2,47 @@
   {
     "name": "joint_prompt/seed42/student.pt",
     "path": "checkpoints/joint_prompt/seed42/student.pt",
-    "bytes": 1110271
+    "bytes": 1109759
   },
   {
     "name": "joint_prompt/seed43/student.pt",
     "path": "checkpoints/joint_prompt/seed43/student.pt",
-    "bytes": 1110271
+    "bytes": 1109759
   },
   {
     "name": "mask_joint/final/student.pt",
     "path": "checkpoints/mask_joint/final/student.pt",
-    "bytes": 635565
+    "bytes": 635373
   },
   {
     "name": "mask_tip/final/student.pt",
     "path": "checkpoints/mask_tip/final/student.pt",
-    "bytes": 635565
+    "bytes": 635373
   },
   {
     "name": "mask_mixed/final/student.pt",
     "path": "checkpoints/mask_mixed/final/student.pt",
-    "bytes": 1114033
+    "bytes": 1113841
   },
   {
     "name": "paired/right_seed42/student.pt",
     "path": "checkpoints/paired/right_seed42/student.pt",
-    "bytes": 1693788
+    "bytes": 1693340
   },
   {
     "name": "paired/left_seed42/student.pt",
     "path": "checkpoints/paired/left_seed42/student.pt",
-    "bytes": 1694044
+    "bytes": 1693532
   },
   {
     "name": "paired/right_seed43/student.pt",
     "path": "checkpoints/paired/right_seed43/student.pt",
-    "bytes": 1693788
+    "bytes": 1693340
   },
   {
     "name": "paired/left_seed43/student.pt",
     "path": "checkpoints/paired/left_seed43/student.pt",
-    "bytes": 1694044
+    "bytes": 1693532
   },
   {
     "name": "teacher/model.pt",
@@ -52,6 +52,6 @@
   {
     "name": "student_init/student.pt",
     "path": "checkpoints/student_init/student.pt",
-    "bytes": 636598
+    "bytes": 636214
   }
 ]

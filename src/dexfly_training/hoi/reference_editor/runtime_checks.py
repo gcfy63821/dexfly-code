@@ -6,12 +6,12 @@ from types import SimpleNamespace as NS
 
 import torch
 
-from ..system0_v1.checkpoint_joint_order import read_joint_order
-from ..system0_v1.sonic_reference import pack_reference, reference_batch
+from ..control.checkpoint_joint_order import read_joint_order
+from ..control.tracking_reference import pack_reference, reference_batch
 
 
 def run_checks(env, runner, output):
-    from ..system0_v1 import environment as rewards
+    from ..control import environment as rewards
 
     editor = env.button_training_editor
     cmd = editor.cmd
@@ -63,7 +63,7 @@ def run_checks(env, runner, output):
         editor.elapsed.copy_(cmd.time_step)
         editor.cached_packet = None
         native = pack_reference(
-            *reference_batch(cmd, env.sonic_bank, env.cfg.sonic_frames, env.cfg.sonic_spacing_s)
+            *reference_batch(cmd, env.tracking_bank, env.cfg.tracking_frames, env.cfg.tracking_spacing_s)
         )
         eq(editor.packet(), native, "original 738-dimensional packet")
         report["original_packet_bitwise_equal"] = True

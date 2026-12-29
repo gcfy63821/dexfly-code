@@ -4,7 +4,7 @@ import torch
 
 from .geometry import conjugate, intrinsic_xyz_quaternion, multiply, relative_pose, rotate
 
-SCHEMA_VERSION = "hand_hoi_sonic_robot_v1"
+SCHEMA_VERSION = "hand_hoi_tracking_robot_v1"
 GROUPS = {
     "joint": slice(0, 22),
     "object_position": slice(22, 25),
@@ -162,7 +162,7 @@ def reference_batch(cmd, bank, frames=6, spacing_s=0.1, actual_palm=None):
     index = requested.minimum(bank["lengths"][episode, None] - 1)
     features = bank["features"][episode[:, None], index].clone()
     mask = bank["mask"][episode[:, None], index]
-    hand_lag = int(getattr(cmd, "sonic_hand_reference_lag_steps", 0))
+    hand_lag = int(getattr(cmd, "tracking_hand_reference_lag_steps", 0))
     if hand_lag:
         if hand_lag < 0:
             raise ValueError("Hand reference lag must be nonnegative")
@@ -313,7 +313,7 @@ def critic_contact_goal_reference(
 def unpack_reference(packed, frames):
     width = frames * REF_DIM
     if packed.shape[-1] != 2 * width + frames:
-        raise ValueError("Wrong SONIC reference packed width")
+        raise ValueError("Wrong Tracking reference packed width")
     return (
         packed[..., :width].reshape(-1, frames, REF_DIM),
         packed[..., width : 2 * width].reshape(-1, frames, REF_DIM).bool(),

@@ -1,3 +1,4 @@
+action_std_range: [0.03, 1.0]
 action_delay_max_steps: 3
 action_smoothing_alpha: 0.4
 bounds_loss_coef: 0.0001
@@ -5,11 +6,11 @@ control_dr: true
 control_dr_profile: poseobs
 final_object_reward: true
 final_reward_window: 10
-force_weight: 0.1
+force_weight: 0
 full_reference_observation: true
-hand_weight: 1.0
+hand_weight: 0
 history_length: 8
-initialization_curriculum_steps: 0
+initialization_curriculum_steps: 15000
 initialization_start_fraction: 0.3
 local_asset_fastpath: true
 lookahead_steps: 1
@@ -27,12 +28,12 @@ object_pose_dr:
   noise_rot_rad: 0.06
 object_pose_fine_position_m: 0.03
 object_pose_fine_rotation_rad: 0.5235987755982988
-object_pose_fine_weight: 0
+object_pose_fine_weight: 8
 object_position_decay: 40
-object_position_weight: 8
+object_position_weight: 16
 object_progress_weight: 0
 object_rotation_decay: 2
-object_rotation_weight: 6
+object_rotation_weight: 12
 open_hand_reset_probability: 0.0
 pattern_weights:
 - 1
@@ -46,7 +47,7 @@ ppo:
   desired_kl: 0.008
   entropy_coef: 0.0001
   init_noise_std: 1.0
-  learning_rate: 0.0002
+  learning_rate: 0.00005
   mini_batch_size: 1024
   num_learning_epochs: 5
   num_steps_per_env: 32
@@ -57,14 +58,14 @@ reference_start_max_fraction: 0.98
 release_normalization: true
 reset_optimizer_on_resume: false
 retention_weight: 0
-reward_mode: standard
+reward_mode: object_only
 save_interval: 50
 schedule_ratios:
 - 1
 - 0
 - 0
-slip_weight: 0.1
-sonic:
+slip_weight: 0
+tracking:
   bottleneck: continuous
   future_frames: 6
   future_spacing_s: 0.1
@@ -103,11 +104,10 @@ sonic:
   - 5
   - 5
   - 5
-  no_wrist_xyz: true
   reconstruction_weight: 0.1
 spatial_augmentation:
   curriculum_offset_steps: 0
-  curriculum_ramp_steps: 0
+  curriculum_ramp_steps: 48000
   curriculum_start_steps: 0
   translation_m:
   - 0.15

@@ -4,13 +4,14 @@ import os
 from pathlib import Path
 
 import torch
+from dexfly_training.checkpoint_io import upgrade_teacher_metadata
 from rsl_rl.modules import ActorCritic
 from rsl_rl.networks.normalization import EmpiricalNormalization
 from rsl_rl.runners import OnPolicyRunner
 from torch import nn
 
-from .sonic_distributed import update_normalization
-from .sonic_reference import (
+from .tracking_distributed import update_normalization
+from .tracking_reference import (
     GROUPS,
     REF_DIM,
     SCHEMA_VERSION,
@@ -28,7 +29,7 @@ def mlp(input_width, hidden, output_width):
     return nn.Sequential(*layers, nn.Linear(input_width, output_width))
 
 
-class SonicActor(nn.Module):
+class TrackingActor(nn.Module):
     def __init__(self, state_width, actions, options):
         super().__init__()
         self.state_width = state_width
@@ -143,7 +144,7 @@ def reconstruction_metrics(
     return loss, metrics
 
 
-class SonicStateNormalizer(nn.Module):
+class TrackingStateNormalizer(nn.Module):
     def __init__(self, width, history_length=8, preserve_masks=False, frame_width=113):
         super().__init__()
         self.width = width
@@ -170,35 +171,35 @@ class SonicStateNormalizer(nn.Module):
         update_normalization(self.stats, x[..., : self.width])
 
 
-class SonicActorCritic(ActorCritic):
-    def __init__(self, obs, obs_groups, num_actions, sonic, **kwargs):
+class TrackingActorCritic(ActorCritic):
+    def __init__(self, obs, obs_groups, num_actions, tracking, **kwargs):
         kwargs.pop("release_normalization", None)
         kwargs.update(actor_obs_normalization=False, critic_obs_normalization=False)
         super().__init__(obs, obs_groups, num_actions, **kwargs)
         if num_actions != 22:
-            raise ValueError("SONIC V1 uses 22 finger actions")
-        frames = sonic.get("future_frames", 6)
+            raise ValueError("Tracking V1 uses 22 finger actions")
+        frames = tracking.get("future_frames", 6)
         ref_width = frames * (2 * REF_DIM + 1)
         aw = sum(obs[k].shape[-1] for k in obs_groups["policy"])
         cw = sum(obs[k].shape[-1] for k in obs_groups["critic"])
-        self.actor = SonicActor(aw - ref_width, num_actions, sonic)
+        self.actor = TrackingActor(aw - ref_width, num_actions, tracking)
         self.critic = mlp(cw, [512, 512, 256, 128], 1)
         self.actor_obs_normalization = True
         self.critic_obs_normalization = True
-        self.actor_obs_normalizer = SonicStateNormalizer(
+        self.actor_obs_normalizer = TrackingStateNormalizer(
             aw - ref_width,
-            sonic.get("history_length", 8),
+            tracking.get("history_length", 8),
             True,
             110
-            if sonic.get("no_wrist_xyz", False)
+            if tracking.get("no_wrist_xyz", False)
             else 111
-            if sonic.get("no_wrist_xy", False)
+            if tracking.get("no_wrist_xy", False)
             else 113,
         )
-        self.critic_obs_normalizer = SonicStateNormalizer(cw - ref_width)
+        self.critic_obs_normalizer = TrackingStateNormalizer(cw - ref_width)
         self.release_value_normalizer = EmpiricalNormalization(1)
         self.release_normalized_value = False
-        self.reconstruction_weight = sonic.get("reconstruction_weight", 0.1)
+        self.reconstruction_weight = tracking.get("reconstruction_weight", 0.1)
 
     def update_normalization(self, obs):
         # RSL calls this during collection. Keep behavior normalizers fixed until update ends.
@@ -219,27 +220,27 @@ class SonicActorCritic(ActorCritic):
         yield self.std if self.noise_std_type == "scalar" else self.log_std
 
 
-class SonicOnPolicyRunner(OnPolicyRunner):
+class TrackingOnPolicyRunner(OnPolicyRunner):
     def _prepare_logging_writer(self):
-        local_dir = os.environ.get("SONIC_TENSORBOARD_LOCAL_DIR")
+        local_dir = os.environ.get("DEXFLY_TENSORBOARD_LOCAL_DIR")
         if local_dir and self.writer is None and not self.disable_logs:
             from torch.utils.tensorboard import SummaryWriter
 
             Path(local_dir).mkdir(parents=True, exist_ok=True)
             self.logger_type = "tensorboard"
             self.writer = SummaryWriter(log_dir=local_dir, flush_secs=10)
-            print(f"[SONIC] TensorBoard events staged at {local_dir}", flush=True)
+            print(f"[Tracking] TensorBoard events staged at {local_dir}", flush=True)
         else:
             super()._prepare_logging_writer()
 
     def learn(self, num_learning_iterations, init_at_random_ep_len=False):
         print(
-            f"[SONIC startup] rank={getattr(self, 'gpu_global_rank', 0)} preparing writer",
+            f"[Tracking startup] rank={getattr(self, 'gpu_global_rank', 0)} preparing writer",
             flush=True,
         )
         self._prepare_logging_writer()
         print(
-            f"[SONIC startup] rank={getattr(self, 'gpu_global_rank', 0)} writer ready", flush=True
+            f"[Tracking startup] rank={getattr(self, 'gpu_global_rank', 0)} writer ready", flush=True
         )
         return super().learn(num_learning_iterations, init_at_random_ep_len)
 
@@ -248,22 +249,22 @@ class SonicOnPolicyRunner(OnPolicyRunner):
         # must not perturb PPO behavior likelihoods before an update.
         torch.set_float32_matmul_precision("highest")
         print(
-            "[SONIC] matmul precision:",
+            "[Tracking] matmul precision:",
             torch.get_float32_matmul_precision(),
             "TF32:",
             torch.backends.cuda.matmul.allow_tf32,
             flush=True,
         )
-        from .sonic_ppo import SonicPPO
+        from .tracking_ppo import TrackingPPO
 
         policy = dict(self.policy_cfg)
         policy.pop("class_name", None)
         algorithm = dict(self.alg_cfg)
         algorithm.pop("class_name", None)
-        model = SonicActorCritic(obs, self.cfg["obs_groups"], self.env.num_actions, **policy).to(
+        model = TrackingActorCritic(obs, self.cfg["obs_groups"], self.env.num_actions, **policy).to(
             self.device
         )
-        alg = SonicPPO(model, device=self.device, multi_gpu_cfg=self.multi_gpu_cfg, **algorithm)
+        alg = TrackingPPO(model, device=self.device, multi_gpu_cfg=self.multi_gpu_cfg, **algorithm)
         alg.init_storage(
             "rl", self.env.num_envs, self.num_steps_per_env, obs, [self.env.num_actions]
         )
@@ -279,9 +280,9 @@ class SonicOnPolicyRunner(OnPolicyRunner):
         super().save(temporary, infos)
         data = torch.load(temporary, map_location=self.device, weights_only=False)
         data["critic_optimizer_state_dict"] = self.alg.critic_optimizer.state_dict()
-        data["sonic_schema"] = SCHEMA_VERSION
-        data["sonic_config"] = self.policy_cfg["sonic"]
-        data["sonic_completed_updates"] = self.current_learning_iteration + 1
+        data["tracking_schema"] = SCHEMA_VERSION
+        data["tracking_config"] = self.policy_cfg["tracking"]
+        data["tracking_completed_updates"] = self.current_learning_iteration + 1
         if hasattr(self.alg, "completed_updates"):
             data["button_teacher_completed_updates"] = self.alg.completed_updates
         torch.save(data, temporary)
@@ -293,10 +294,11 @@ class SonicOnPolicyRunner(OnPolicyRunner):
 
     def load(self, path, load_optimizer=True, map_location=None):
         data = torch.load(path, map_location=map_location or self.device, weights_only=False)
-        if data.get("sonic_schema") != SCHEMA_VERSION:
-            raise ValueError("Not a SONIC robot V1 checkpoint")
-        if data["sonic_config"] != self.policy_cfg["sonic"]:
-            raise ValueError("SONIC configuration differs; use an explicit diagnostic conversion")
+        upgrade_teacher_metadata(data)
+        if data.get("tracking_schema") != SCHEMA_VERSION:
+            raise ValueError("Not a Tracking robot V1 checkpoint")
+        if data["tracking_config"] != self.policy_cfg["tracking"]:
+            raise ValueError("Tracking configuration differs; use an explicit diagnostic conversion")
         result = super().load(path, load_optimizer, map_location)
         self.current_learning_iteration = data["iter"] + 1
         if "button_teacher_completed_updates" in data:

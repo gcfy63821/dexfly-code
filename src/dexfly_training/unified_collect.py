@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 from isaaclab.app import AppLauncher
+from dexfly_training.checkpoint_io import teacher_agent, teacher_settings
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--manifest", type=Path, required=True)
@@ -36,8 +37,8 @@ os.environ.update(SHARPA_N_EPISODES=str(len(rows)), SHARPA_MIXED_REFERENCE_FILE=
                   SHARPA_SEQUENCE_FILE=str(refs), SHARPA_DATA_ROOT=os.environ.get("SHARPA_DATA_ROOT", str(Path(__file__).resolve().parents[2] / "data")),
                   SHARPA_WRIST_RANDOM="0")
 teacher_path = args.teacher
-settings = json.loads((teacher_path.parent / "params/hand_motion.json").read_text())
-settings["robot_usd"] = str(args.robot_usd or json.loads(Path(__file__).with_name("teacher_settings.json").read_text())["robot_usd"])
+settings = teacher_settings(teacher_path)
+settings["robot_usd"] = str(args.robot_usd or json.loads((Path(__file__).parent / "configs" / "robot.json").read_text())["robot_usd"])
 if not Path(settings["robot_usd"]).is_absolute():
     settings["robot_usd"] = str((Path(__file__).resolve().parents[2] / settings["robot_usd"]).resolve())
 stage = dict(settings["stage"])
@@ -57,20 +58,19 @@ env = None
 try:
     import numpy as np
     import torch
-    import yaml
     import gymnasium as gym
     import dexfly_training.hoi.tasks
     from isaaclab_tasks.utils import parse_env_cfg
     from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
-    from dexfly_training.hoi.system0_v1.sonic_environment import configure_sonic
-    from dexfly_training.hoi.system0_v1.sonic_policy import SonicOnPolicyRunner
+    from dexfly_training.hoi.control.tracking_environment import configure_tracking
+    from dexfly_training.hoi.control.tracking_policy import TrackingOnPolicyRunner
     from dexfly_training.hoi.tasks.manager_based.sharpa_hand_local.contact_teacher import configure_contact_teacher
     from dexfly_training.hoi.tasks.manager_based.sharpa_hand_local.tactile_pattern_teacher import tactile_actor_state
     from dexfly_training.hoi.interaction.grasp_student import grasp_observation
     from dexfly_training.runtime import ResetRuntime
     from dexfly_training.evaluation_inputs import schedule
     from dexfly_interface.unified_goal import UnifiedGoalStudent, UnifiedGoalAdapter, PACKET_KEYS
-    ARMS = ("u0_single", "u1_mixed")
+    ARMS = ("single", "combined")
 
     torch.set_num_threads(1)
     torch.manual_seed(args.seed + args.round - 1)
@@ -80,7 +80,7 @@ try:
     cfg = parse_env_cfg("Sharpa-Hand-Local-v0", device=args.device, num_envs=len(rows))
     cfg.seed = args.seed + args.round - 1
     configure_contact_teacher(cfg, None, settings["robot_usd"], settings, physical_reset=True)
-    configure_sonic(cfg, stage)
+    configure_tracking(cfg, stage)
     cfg.commands.reference.random_start = False
     for key in ("reference_done", "time_out", "dropped"):
         if hasattr(cfg.terminations, key):
@@ -94,7 +94,7 @@ try:
     robot.write_joint_limits_to_sim(torch.tensor([[[-314.159, 314.159]] * 3], device=device)
                                     .expand(len(rows), -1, -1).contiguous(),
                                     joint_ids=cmd.wrist_ids[3:])
-    runner = SonicOnPolicyRunner(wrapped, yaml.safe_load((teacher_path.parent / "params/agent.yaml").read_text()),
+    runner = TrackingOnPolicyRunner(wrapped, teacher_agent(teacher_path),
                                  log_dir=None, device=device)
     runner.load(str(teacher_path), load_optimizer=False)
     runner.alg.policy.requires_grad_(False)
@@ -117,7 +117,7 @@ try:
     if cmd.valid_steps.tolist() != [r["reference_control_steps"] for r in rows]:
         raise ValueError("Reference control grid differs from prepared timing")
     if args.contact_bank is None:
-        raise ValueError("--contact-bank is required for U1 distillation")
+        raise ValueError("--contact-bank is required for combined-prompt distillation")
     bank_path = args.contact_bank
     with np.load(bank_path) as archive:
         lookup = {task_id: i for i, task_id in enumerate(archive["task_ids"].tolist())}

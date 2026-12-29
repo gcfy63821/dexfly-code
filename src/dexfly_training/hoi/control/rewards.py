@@ -106,6 +106,11 @@ def unwanted_link_slip(
 
 
 def penalty_force(force, valid, saturation_N=5.0, penalty_N=20.0):
+    """Average finger scores within each environment, preserving the batch axis."""
+    # Link aggregation yields [env, finger] magnitudes. The score function
+    # expects a final vector axis, as in the [env, finger, xyz] tactile path.
+    if force.ndim == 2:
+        force = force.unsqueeze(-1)
     return bounded_force_score(force, saturation_N, penalty_N).mean(-1) * valid
 
 

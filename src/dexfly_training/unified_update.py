@@ -1,13 +1,14 @@
-"""Train one RL64-style supervised replay sweep after both online scene modes."""
+"""Train one supervised replay sweep after both online scene modes."""
 import argparse
 import json
 from pathlib import Path
 
 import numpy as np
 import torch
+from dexfly_interface.checkpoint_io import prompt_name
 
 from dexfly_interface.unified_goal import UnifiedGoalStudent, PACKET_KEYS
-ARMS = ("u0_single", "u1_mixed")
+ARMS = ("single", "combined")
 OUT = None
 BASE = None
 
@@ -74,7 +75,7 @@ def train(arm, round_index, device, modes):
     n = len(data["history"])
     model = initial_model(arm, device)
     saved = torch.load(previous / "student.pt", map_location="cpu", weights_only=False)
-    if saved["metadata"]["arm"] != arm or saved["metadata"]["online_dagger_round"] != round_index - 1:
+    if prompt_name(saved["metadata"]["arm"]) != arm or saved["metadata"]["online_dagger_round"] != round_index - 1:
         raise ValueError("Checkpoint arm or round differs")
     model.load_state_dict(saved["student_state_dict"])
     optimizer = torch.optim.AdamW(model.parameters(), lr=5e-5, weight_decay=1e-5)

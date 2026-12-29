@@ -1,4 +1,4 @@
-"""Batched button-timeline editor for SONIC teacher training.
+"""Batched button-timeline editor for Tracking teacher training.
 
 All trajectory fields are sampled on one causal source clock and re-encoded
 jointly. Only the actual current/past button can unlock the future reference.
@@ -9,8 +9,8 @@ from pathlib import Path
 
 import torch
 
-from ..system0_v1.sonic_reference import pack_reference, reference_batch
-from ..system0_v1.spatial_augmentation import (
+from ..control.tracking_reference import pack_reference, reference_batch
+from ..control.spatial_augmentation import (
     transform_orientation,
     transform_position,
     transform_wrist,
@@ -106,7 +106,7 @@ class BatchedButtonTeacher:
             self.delay_max_steps + 1, (len(ids),), device=self.env.device
         )
         self.hold[ids] = torch.randint(self.hold_max_steps + 1, (len(ids),), device=self.env.device)
-        if getattr(self.env.cfg, "sonic_button_hold_editable_only", False):
+        if getattr(self.env.cfg, "tracking_button_hold_editable_only", False):
             self.hold[ids] = torch.where(eligible, self.hold[ids], 0)
         self.released[ids] = False
         self.support_steps[ids] = 0
@@ -199,8 +199,8 @@ class BatchedButtonTeacher:
             return self.cached_packet
         env, cmd = self.env, self.cmd
         offsets = torch.round(
-            torch.arange(env.cfg.sonic_frames, device=env.device)
-            * env.cfg.sonic_spacing_s
+            torch.arange(env.cfg.tracking_frames, device=env.device)
+            * env.cfg.tracking_spacing_s
             / env.step_dt
         ).long()
         q, wrist, pos, quat, _ = self.sample(offsets)
@@ -227,14 +227,14 @@ class BatchedButtonTeacher:
         )
         # Preserve the original checkpoint's exact reference implementation on
         # original episodes; only edited modes use the new causal encoder.
-        bank = env.sonic_bank
+        bank = env.tracking_bank
         features, mask, valid = reference_batch(
             cmd,
             bank,
-            env.cfg.sonic_frames,
-            env.cfg.sonic_spacing_s,
+            env.cfg.tracking_frames,
+            env.cfg.tracking_spacing_s,
             actual_palm=(actual_pos, actual_q)
-            if getattr(env.cfg, "sonic_no_wrist_xyz", False)
+            if getattr(env.cfg, "tracking_no_wrist_xyz", False)
             else None,
         )
         original = pack_reference(features, mask, valid)
@@ -243,8 +243,8 @@ class BatchedButtonTeacher:
         # hold duration. Pack layout places frame-valid bits in the final F slots.
         remaining = self.done_at()[:, None] - self.elapsed[:, None]
         edited_valid = (offsets[None, :] <= remaining).to(packet.dtype)
-        packet[:, -env.cfg.sonic_frames :] = torch.where(
-            (self.mode == ORIGINAL)[:, None], original[:, -env.cfg.sonic_frames :], edited_valid
+        packet[:, -env.cfg.tracking_frames :] = torch.where(
+            (self.mode == ORIGINAL)[:, None], original[:, -env.cfg.tracking_frames :], edited_valid
         )
         self.cached_packet = packet
         return packet

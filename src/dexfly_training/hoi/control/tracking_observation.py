@@ -1,4 +1,4 @@
-"""SONIC measured-state layouts and explicit wrist-position warm start."""
+"""Tracking measured-state layouts and explicit wrist-position warm start."""
 
 import copy
 
@@ -37,7 +37,7 @@ def no_xy_checkpoint(data, target_state, history_length=8, drop_xyz=False):
     Critic's extra155 vector repeats wrist context at66:78; remove XY or XYZ too.
     drop_xyz=True supports the measured-palm relative-reference layout.
     """
-    if any(data.get("sonic_config", {}).get(k, False) for k in ("no_wrist_xy", "no_wrist_xyz")):
+    if any(data.get("tracking_config", {}).get(k, False) for k in ("no_wrist_xy", "no_wrist_xyz")):
         raise ValueError("Source already has no-wrist-XY layout")
     old = data["model_state_dict"]
     new = {}

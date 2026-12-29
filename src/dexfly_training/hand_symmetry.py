@@ -1,4 +1,4 @@
-"""Measured R/L Sharpa hand mapping for the E2.1 H8x129 student.
+"""Measured R/L Sharpa hand mapping for the joint-prompt student.
 
 Coordinates and slices are documented in symmetry_mapping.yaml. The input is
 the raw student observation after tactile_proprio_frame/grasp_observation and

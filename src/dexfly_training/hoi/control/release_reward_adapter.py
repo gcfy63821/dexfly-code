@@ -1,4 +1,4 @@
-"""Opt-in Release rewards for the restored single-hand SONIC environment."""
+"""Opt-in Release rewards for the restored single-hand Tracking environment."""
 
 import json
 import os

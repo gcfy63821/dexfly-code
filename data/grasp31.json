@@ -1,0 +1,374 @@
+[
+  {
+    "task_id": "heldout_grasp_009",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bottle_dc2c07ff617d1da0197a35146ee825cd/00_19_placement3/best/seed1101_env0117",
+    "rollout_mode": "precontact",
+    "switch_frame": 61,
+    "timing_offset_frames": 0,
+    "grasp_offset_m": [
+      -0.008088012436858033,
+      0.02267801570206446,
+      0.1191655275807382
+    ]
+  },
+  {
+    "task_id": "heldout_grasp_024",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_pistol_1b63a4a6fad149acfa040b4405acb380/00_10_placement3/best/seed1101_env0173",
+    "rollout_mode": "precontact",
+    "switch_frame": 82,
+    "timing_offset_frames": 0,
+    "grasp_offset_m": [
+      -0.0016123228333490471,
+      -0.0652561945767637,
+      0.1290752452192874
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_056",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bowl_c399bfee7f25f0ff95aab58c1db71c10/00_0_placement4/ep7000/seed1103_env0006",
+    "rollout_mode": "precontact",
+    "switch_frame": 69,
+    "timing_offset_frames": 5,
+    "grasp_offset_m": [
+      -0.07026451705090452,
+      -0.057183046614834115,
+      0.07700268424743262
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_027",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bottle_dc9247034a68285efea8a3df5e20f054/00_16_placement3/ep7000/seed1101_env0042",
+    "rollout_mode": "precontact",
+    "switch_frame": 70,
+    "timing_offset_frames": 0,
+    "grasp_offset_m": [
+      0.025270940154324184,
+      0.008070181581530222,
+      0.16780827812696708
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_028",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bottle_b95559b4f2146b6a823177feb9bf5114/00_16_placement2/best/seed1103_env0232",
+    "rollout_mode": "precontact",
+    "switch_frame": 77,
+    "timing_offset_frames": 0,
+    "grasp_offset_m": [
+      0.014555861024576289,
+      -0.020369382073700027,
+      0.10445798738634798
+    ]
+  },
+  {
+    "task_id": "heldout_grasp_030",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bottle_fa452996a220dd49257c84a0e95a18b0/00_0_placement2/best/seed1101_env0064",
+    "rollout_mode": "precontact",
+    "switch_frame": 60,
+    "timing_offset_frames": 0,
+    "grasp_offset_m": [
+      0.0011259188772169658,
+      -0.0013458850199227282,
+      0.05892303536417223
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_062",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bottle_d3ed110edb3b8a4172639f272c5e060d/00_8_placement2/best/seed1101_env0238",
+    "rollout_mode": "precontact",
+    "switch_frame": 66,
+    "timing_offset_frames": 2,
+    "grasp_offset_m": [
+      -0.020512269465571012,
+      0.015633542887514205,
+      0.09108053020334207
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_032",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bottle_917fd3e68de79bf69ece21a0b0786a69/00_1_placement5/best/seed1101_env0138",
+    "rollout_mode": "precontact",
+    "switch_frame": 81,
+    "timing_offset_frames": 2,
+    "grasp_offset_m": [
+      0.051618169399296754,
+      0.03154460111977026,
+      0.04569303299899492
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_002",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bottle_20c5dff3b09282035b76194468418a0e/00_5_placement3/best/seed1101_env0174",
+    "rollout_mode": "precontact",
+    "switch_frame": 68,
+    "timing_offset_frames": 3,
+    "grasp_offset_m": [
+      -0.01458683790595577,
+      0.018241160129084447,
+      0.08113179479101915
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_034",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_cellphone_cc3f77485b8a18db562c8e1ac545ef78/00_15_placement4/best/seed1101_env0107",
+    "rollout_mode": "precontact",
+    "switch_frame": 66,
+    "timing_offset_frames": 4,
+    "grasp_offset_m": [
+      0.018858771115939352,
+      -0.10389679226695028,
+      0.15691510833611705
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_004",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bottle_32074e5642bad0e12c16495e79df12c1/00_19_placement3/best/seed1101_env0018",
+    "rollout_mode": "precontact",
+    "switch_frame": 79,
+    "timing_offset_frames": 0,
+    "grasp_offset_m": [
+      -0.004253847589546706,
+      0.005929549155239718,
+      0.19126513166827355
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_005",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_cellphone_2b33c33ab4beb7493ce1b993153ccc0e/00_7_placement5/best/seed1103_env0038",
+    "rollout_mode": "precontact",
+    "switch_frame": 49,
+    "timing_offset_frames": 8,
+    "grasp_offset_m": [
+      0.021076000256055,
+      -0.03232969845319361,
+      0.18374120556016715
+    ]
+  },
+  {
+    "task_id": "heldout_grasp_037",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bottle_2bbd2b37776088354e23e9314af9ae57/00_8_placement2/best/seed1101_env0088",
+    "rollout_mode": "precontact",
+    "switch_frame": 85,
+    "timing_offset_frames": 0,
+    "grasp_offset_m": [
+      0.013766304407633139,
+      -0.014670451142409217,
+      0.23772142697977577
+    ]
+  },
+  {
+    "task_id": "heldout_grasp_007",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_camera_ec28a64bdf9501161bfbba8a5defb02/00_16_placement2/best/seed1101_env0011",
+    "rollout_mode": "precontact",
+    "switch_frame": 65,
+    "timing_offset_frames": 2,
+    "grasp_offset_m": [
+      0.030485545637488724,
+      0.07211301657976782,
+      0.1026727610780091
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_039",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bowl_d162f269bc5fb7da85df81f999944b5d/00_1_placement0/best/seed1101_env0081",
+    "rollout_mode": "precontact",
+    "switch_frame": 76,
+    "timing_offset_frames": 0,
+    "grasp_offset_m": [
+      0.04679608836512561,
+      0.013823464074744107,
+      0.08007267798719223
+    ]
+  },
+  {
+    "task_id": "heldout_grasp_042",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_cellphone_cb9e8cd0a29cbb26b6d41c42f7ade8c8/00_1_placement5/ep7000/seed1102_env0224",
+    "rollout_mode": "precontact",
+    "switch_frame": 67,
+    "timing_offset_frames": 7,
+    "grasp_offset_m": [
+      0.008477867390673553,
+      0.005521420886761221,
+      0.032744282558275085
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_012",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bowl_8bb057d18e2fcc4779368d1198f406e7/00_15_placement0/best/seed1103_env0097",
+    "rollout_mode": "precontact",
+    "switch_frame": 79,
+    "timing_offset_frames": 3,
+    "grasp_offset_m": [
+      -0.062042629051512796,
+      -0.10331480460651166,
+      0.11324286070299526
+    ]
+  },
+  {
+    "task_id": "heldout_grasp_044",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_can_af444e72a44e6db153c22afefaf6f2a4/00_1_placement3/best/seed1101_env0119",
+    "rollout_mode": "precontact",
+    "switch_frame": 69,
+    "timing_offset_frames": 0,
+    "grasp_offset_m": [
+      -0.00017922417940402502,
+      -0.0007632894735953803,
+      0.064907629865787
+    ]
+  },
+  {
+    "task_id": "heldout_grasp_014",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bottle_6da7fa9722b2a12d195232a03d04563a/00_0_placement3/best/seed1101_env0026",
+    "rollout_mode": "precontact",
+    "switch_frame": 77,
+    "timing_offset_frames": 0,
+    "grasp_offset_m": [
+      -0.007245747487353926,
+      0.02184090880596959,
+      0.10694365796959447
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_046",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_jar_7d71fc51ce793a44befd8bfd61b07f5/00_1_placement3/ep7000/seed1103_env0105",
+    "rollout_mode": "precontact",
+    "switch_frame": 82,
+    "timing_offset_frames": 0,
+    "grasp_offset_m": [
+      0.013331171277805061,
+      0.015238163954145099,
+      0.04965340197137477
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_047",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_can_3c8af6b0aeaf13c2abf4b6b757f4f768/00_9_placement2/best/seed1101_env0254",
+    "rollout_mode": "precontact",
+    "switch_frame": 66,
+    "timing_offset_frames": 7,
+    "grasp_offset_m": [
+      0.015795704308537377,
+      0.020268410529574774,
+      0.10722791705403101
+    ]
+  },
+  {
+    "task_id": "heldout_grasp_047",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bottle_d10b549075e8f3812adf8abaa25e0215/00_3_placement2/best/seed1101_env0150",
+    "rollout_mode": "precontact",
+    "switch_frame": 65,
+    "timing_offset_frames": 0,
+    "grasp_offset_m": [
+      0.0006499137948019935,
+      0.008928543830684183,
+      0.1971075490386702
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_018",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bottle_799397068de1ae1c4587d6a85176d7a0/00_2_placement2/ep7000/seed1103_env0029",
+    "rollout_mode": "precontact",
+    "switch_frame": 73,
+    "timing_offset_frames": 0,
+    "grasp_offset_m": [
+      0.0030787316528219618,
+      0.022281802466582325,
+      0.29541485296922754
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_020",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bowl_12ddb18397a816c8948bef6886fb4ac/00_16_placement0/best/seed1101_env0126",
+    "rollout_mode": "precontact",
+    "switch_frame": 64,
+    "timing_offset_frames": 0,
+    "grasp_offset_m": [
+      -0.0625002271535038,
+      -0.03252620561989025,
+      0.08213143069565434
+    ]
+  },
+  {
+    "task_id": "heldout_grasp_050",
+    "episode_id": "dexonomy/franka_sharpa_nonl/ddg_gd_donut_poisson_008/00_10_placement2/best/seed1101_env0121",
+    "rollout_mode": "precontact",
+    "switch_frame": 76,
+    "timing_offset_frames": 3,
+    "grasp_offset_m": [
+      0.03503699314271891,
+      0.008775397772515015,
+      0.1304730066953899
+    ]
+  },
+  {
+    "task_id": "heldout_grasp_022",
+    "episode_id": "dexonomy/franka_sharpa_nonl/mujoco_UGG_Bailey_Button_Womens_Boots_Black_7/00_9_placement1/best/seed1103_env0165",
+    "rollout_mode": "precontact",
+    "switch_frame": 66,
+    "timing_offset_frames": 0,
+    "grasp_offset_m": [
+      0.008744843519496955,
+      -0.009791994356814479,
+      0.07111892043455684
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_050",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_camera_b27815a2bde54ad3ab3dfa44f5fab01/00_1_placement4/best/seed1102_env0007",
+    "rollout_mode": "legacy",
+    "switch_frame": 30,
+    "timing_offset_frames": 82,
+    "grasp_offset_m": [
+      -0.018337387934344807,
+      0.04106467422926818,
+      0.09035759301057432
+    ]
+  },
+  {
+    "task_id": "heldout_grasp_055",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_mug_633379db14d4d2b287dd60af81c93a3c/00_6_placement4/ep7000/seed1101_env0091",
+    "rollout_mode": "legacy",
+    "switch_frame": 30,
+    "timing_offset_frames": 82,
+    "grasp_offset_m": [
+      0.08856565259088434,
+      -0.07311986130365171,
+      0.16322376183707718
+    ]
+  },
+  {
+    "task_id": "common_seen_grasp_060",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bottle_fda8d8820e4d166bd7134844380eaeb0/00_19_placement2/best/seed1102_env0040",
+    "rollout_mode": "legacy",
+    "switch_frame": 30,
+    "timing_offset_frames": 79,
+    "grasp_offset_m": [
+      0.0023027666326893483,
+      0.000481304905350078,
+      0.27562721757842307
+    ]
+  },
+  {
+    "task_id": "heldout_grasp_010",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_bottle_3d295fccf7d4e4dfd317c475f024f3b8/00_16_placement3/best/seed1102_env0025",
+    "rollout_mode": "legacy",
+    "switch_frame": 30,
+    "timing_offset_frames": 72,
+    "grasp_offset_m": [
+      -0.013756232829329886,
+      0.01355667556414416,
+      0.07578071174010947
+    ]
+  },
+  {
+    "task_id": "heldout_grasp_023",
+    "episode_id": "dexonomy/franka_sharpa_nonl/core_cellphone_1cd8004a1e0dd825c33f370fa5b41cf7/00_16_placement4/ep7000/seed1102_env0177",
+    "rollout_mode": "legacy",
+    "switch_frame": 30,
+    "timing_offset_frames": 88,
+    "grasp_offset_m": [
+      -0.04174596058034623,
+      -0.020961979396232774,
+      0.09813502089210818
+    ]
+  }
+]

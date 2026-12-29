@@ -49,7 +49,7 @@ class TaskMetrics:
 
 def install_training_telemetry(env, runner, output):
     """Instrumentation only: pass reward tensors through without modifications."""
-    from ..system0_v1.environment import _contact
+    from ..control.environment import _contact
 
     editor = env.button_training_editor
     metrics = TaskMetrics(env.device)

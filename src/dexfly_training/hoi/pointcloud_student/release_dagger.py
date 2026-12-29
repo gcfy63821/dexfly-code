@@ -1,4 +1,4 @@
-"""Release-style beta-mixed DAgger, adapted to SONIC palm-cloud observations.
+"""Release-style beta-mixed DAgger, adapted to Tracking palm-cloud observations.
 
 Matches dexx_release/algo/dagger/dagger_pointcloud.py: reset each outer round,
 convex action blend, persistent FIFO CPU fp32 replay, shuffled full-buffer MSE

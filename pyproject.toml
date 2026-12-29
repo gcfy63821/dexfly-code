@@ -11,6 +11,7 @@ requires-python = ">=3.11"
 dependencies = ["numpy>=1.26,<3", "torch>=2.4", "pyyaml>=6", "scipy>=1.11"]
 
 [project.optional-dependencies]
+data = ["huggingface_hub", "trimesh", "usd-core"]
 simulation = ["gymnasium>=0.29", "imageio>=2.34"]
 dev = ["pytest>=8"]
 

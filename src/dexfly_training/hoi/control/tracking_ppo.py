@@ -6,17 +6,20 @@ import torch
 from torch import nn
 
 from .release_ppo import ReleasePPO
-from .sonic_distributed import normalize_advantages, update_normalization
+from .tracking_distributed import normalize_advantages, update_normalization
 
 
-class SonicPPO(ReleasePPO):
-    def __init__(self, *args, freeze_actor_updates=0, **kwargs):
+class TrackingPPO(ReleasePPO):
+    def __init__(self, *args, freeze_actor_updates=0, min_learning_rate=1e-5, **kwargs):
         super().__init__(*args, **kwargs)
         self.freeze_actor_updates = int(freeze_actor_updates)
+        self.min_learning_rate = float(min_learning_rate)
+        if not 0 < self.min_learning_rate <= 1e-2:
+            raise ValueError("min_learning_rate must be positive and at most 1e-2")
         self.completed_updates = 0
         self.actor_warmup_learning_rate = float(self.learning_rate)
         if self.rnd or self.symmetry:
-            raise ValueError("SONIC V1 PPO does not enable RND or symmetry")
+            raise ValueError("Tracking V1 PPO does not enable RND or symmetry")
         self.actor_parameters = list(self.policy.actor_parameters())
         self.critic_parameters = list(self.policy.critic.parameters())
         assert not (
@@ -61,11 +64,12 @@ class SonicPPO(ReleasePPO):
 
     def _update_release(self):  # noqa: C901
         self.prepare_actor_update()
-        sonic_metrics = {}
+        tracking_metrics = {}
         mean_clip_fraction = 0.0
         mean_approx_kl = 0.0
-        sonic_metrics["advantage_mean"] = self.storage.advantages.mean().detach()
-        sonic_metrics["advantage_std"] = self.storage.advantages.std().detach()
+        kl_stats = []
+        tracking_metrics["advantage_mean"] = self.storage.advantages.mean().detach()
+        tracking_metrics["advantage_std"] = self.storage.advantages.std().detach()
         metric_sum = None
         metric_keys = None
         first_batch = True
@@ -187,7 +191,7 @@ class SonicPPO(ReleasePPO):
                     #       then the learning rate should be the same across all GPUs.
                     if self.gpu_global_rank == 0:
                         if kl_mean > self.desired_kl * 2.0:
-                            self.learning_rate = max(1e-5, self.learning_rate / 1.5)
+                            self.learning_rate = max(self.min_learning_rate, self.learning_rate / 1.5)
                         elif kl_mean < self.desired_kl / 2.0 and kl_mean > 0.0:
                             self.learning_rate = min(1e-2, self.learning_rate * 1.5)
 
@@ -197,6 +201,7 @@ class SonicPPO(ReleasePPO):
                         torch.distributed.broadcast(lr_tensor, src=0)
                         self.learning_rate = lr_tensor.item()
 
+                    kl_stats.append((kl_mean, self.learning_rate))
                     # Update the learning rate for all parameter groups
                     groups = self.optimizer.param_groups
                     if self.freeze_actor_updates == 0:
@@ -221,15 +226,15 @@ class SonicPPO(ReleasePPO):
                     raise RuntimeError(
                         f"Behavior distribution changed before PPO update: log-prob delta={float(mismatch)}, mean delta={float(mean_delta)}, sigma delta={float(sigma_delta)}, TF32={torch.backends.cuda.matmul.allow_tf32}, precision={torch.get_float32_matmul_precision()}"
                     )
-                sonic_metrics["old_log_prob_max_error"] = mismatch.detach()
+                tracking_metrics["old_log_prob_max_error"] = mismatch.detach()
 
             # Surrogate loss
             ratio = torch.exp(actions_log_prob_batch - torch.squeeze(old_actions_log_prob_batch))
             with torch.no_grad():
                 log_ratio = actions_log_prob_batch - old_actions_log_prob_batch.squeeze(-1)
-                mean_approx_kl += (torch.expm1(log_ratio) - log_ratio).mean().item()
+                mean_approx_kl += (torch.expm1(log_ratio) - log_ratio).mean()
             mean_clip_fraction += (
-                ((ratio.detach() - 1).abs() > self.clip_param).float().mean().item()
+                ((ratio.detach() - 1).abs() > self.clip_param).float().mean()
             )
             surrogate = -torch.squeeze(advantages_batch) * ratio
             surrogate_clipped = -torch.squeeze(advantages_batch) * torch.clamp(
@@ -307,18 +312,19 @@ class SonicPPO(ReleasePPO):
                 mseloss = torch.nn.MSELoss()
                 rnd_loss = mseloss(predicted_embedding, target_embedding)
 
-            reconstruction, metrics = self.policy.actor.reconstruction(
-                None, reuse_actor_forward=True
-            )
-            loss = loss + self.policy.reconstruction_weight * reconstruction
-            if metric_keys is None:
-                metric_keys = list(metrics)
-            values = torch.stack([metrics[key].detach() for key in metric_keys])
-            if metric_sum is None:
-                metric_sum = values
-            else:
-                metric_sum.add_(values)
-            if first_batch:
+            if self.policy.reconstruction_weight != 0:
+                reconstruction, metrics = self.policy.actor.reconstruction(
+                    None, reuse_actor_forward=True
+                )
+                loss = loss + self.policy.reconstruction_weight * reconstruction
+                if metric_keys is None:
+                    metric_keys = list(metrics)
+                values = torch.stack([metrics[key].detach() for key in metric_keys])
+                if metric_sum is None:
+                    metric_sum = values
+                else:
+                    metric_sum.add_(values)
+            if first_batch and hasattr(self.policy.actor, "encoder"):
 
                 def grad_norm(objective, params):
                     grads = torch.autograd.grad(
@@ -336,10 +342,11 @@ class SonicPPO(ReleasePPO):
                     - self.entropy_coef * entropy_batch.mean()
                     + self.bounds_loss_coef * bounds_loss
                 )
-                sonic_metrics["policy_encoder_grad_norm"] = grad_norm(policy_loss, encoder)
-                sonic_metrics["weighted_rec_encoder_grad_norm"] = grad_norm(
-                    self.policy.reconstruction_weight * reconstruction, encoder
-                )
+                tracking_metrics["policy_encoder_grad_norm"] = grad_norm(policy_loss, encoder)
+                if self.policy.reconstruction_weight != 0:
+                    tracking_metrics["weighted_rec_encoder_grad_norm"] = grad_norm(
+                        self.policy.reconstruction_weight * reconstruction, encoder
+                    )
 
             # Compute the gradients
             # -- For PPO
@@ -361,17 +368,19 @@ class SonicPPO(ReleasePPO):
             nn.utils.clip_grad_norm_(self.critic_parameters, self.max_grad_norm)
             if first_batch:
                 for name, module in [
-                    ("encoder", self.policy.actor.encoder),
+                    ("encoder", getattr(self.policy.actor, "encoder", None)),
                     ("control", self.policy.actor.control),
-                    ("motion", self.policy.actor.motion),
+                    ("motion", getattr(self.policy.actor, "motion", None)),
                     ("critic", self.policy.critic),
                 ]:
+                    if module is None or (name == "motion" and self.policy.reconstruction_weight == 0):
+                        continue
                     grads = [
                         p.grad.detach().square().sum()
                         for p in module.parameters()
                         if p.grad is not None
                     ]
-                    sonic_metrics[name + "_grad_norm"] = torch.stack(grads).sum().sqrt()
+                    tracking_metrics[name + "_grad_norm"] = torch.stack(grads).sum().sqrt()
                 first_batch = False
             if self.completed_updates >= self.freeze_actor_updates:
                 self.optimizer.step()
@@ -381,10 +390,10 @@ class SonicPPO(ReleasePPO):
                 self.rnd_optimizer.step()
 
             # Store the losses
-            mean_bounds_loss += bounds_loss.item()
-            mean_value_loss += value_loss.item()
-            mean_surrogate_loss += surrogate_loss.item()
-            mean_entropy += entropy_batch.mean().item()
+            mean_bounds_loss += bounds_loss.detach()
+            mean_value_loss += value_loss.detach()
+            mean_surrogate_loss += surrogate_loss.detach()
+            mean_entropy += entropy_batch.mean().detach()
             # -- RND loss
             if mean_rnd_loss is not None:
                 mean_rnd_loss += rnd_loss.item()
@@ -420,15 +429,30 @@ class SonicPPO(ReleasePPO):
 
         loss_dict["approx_kl"] = mean_approx_kl / num_updates
         loss_dict["clip_fraction"] = mean_clip_fraction / num_updates
+        if kl_stats:
+            kls, rates = zip(*kl_stats, strict=True)
+            kl_values = torch.stack(kls)
+            loss_dict["analytic_kl"] = kl_values.mean().item()
+            loss_dict["analytic_kl_max"] = kl_values.max().item()
+            loss_dict["min_batch_lr"] = min(rates)
+            loss_dict["max_batch_lr"] = max(rates)
+            loss_dict["lr_floor_fraction"] = sum(
+                lr <= self.min_learning_rate for lr in rates
+            ) / len(rates)
+        if getattr(self.policy, "noise_std_type", None) == "scalar":
+            std = self.policy.std.detach()
+            loss_dict["min_action_std"] = std.min().item()
+            loss_dict["max_action_std"] = std.max().item()
         loss_dict["actor_learning_rate"] = self.optimizer.param_groups[0]["lr"]
         loss_dict["critic_learning_rate"] = self.critic_optimizer.param_groups[0]["lr"]
         loss_dict["bounds"] = mean_bounds_loss / num_updates
-        loss_dict["sonic/button_actor_frozen"] = float(
+        loss_dict["tracking/button_actor_frozen"] = float(
             self.completed_updates < self.freeze_actor_updates
         )
-        for key, value in sonic_metrics.items():
-            loss_dict["sonic/" + key] = float(value)
-        for key, value in zip(metric_keys, metric_sum / num_updates, strict=False):
-            loss_dict["sonic/" + key] = float(value)
+        for key, value in tracking_metrics.items():
+            loss_dict["tracking/" + key] = float(value)
+        if metric_sum is not None:
+            for key, value in zip(metric_keys, metric_sum / num_updates, strict=False):
+                loss_dict["tracking/" + key] = float(value)
         self.completed_updates += 1
-        return loss_dict
+        return {key: float(value) for key, value in loss_dict.items()}

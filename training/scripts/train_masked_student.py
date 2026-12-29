@@ -18,7 +18,5 @@ if "--help" in rest or "-h" in rest:
     raise SystemExit(0)
 if known.prompt is None and "--help" not in rest:
     parser.error("Specify --prompt joint, fingertip, or combined")
-arm = {"joint": "s1_masked_joint", "fingertip": "s3_masked_tip",
-       "combined": "u1_mixed"}.get(known.prompt, "s1_masked_joint")
 sys.argv = [sys.argv[0], *rest]
-run("dexfly_training.mask_train", ["--arm", arm])
+run("dexfly_training.mask_train", ["--arm", known.prompt])

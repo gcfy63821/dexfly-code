@@ -1,15 +1,16 @@
-"""SONIC SAPG: conditioned shared networks, follower PPO and leader off-policy updates.
+"""Tracking SAPG: conditioned shared networks, follower PPO and leader off-policy updates.
 
-Uses SONIC GAE for on-policy samples; one-step leader TD for transferred samples.
+Uses Tracking GAE for on-policy samples; one-step leader TD for transferred samples.
 This is an RSL-RL adaptation, not the original rl_games training configuration.
 """
 
 import torch
+from dexfly_training.checkpoint_io import upgrade_teacher_metadata
 from torch import nn
 from torch.distributions import Normal
 
-from .sonic_policy import SonicActorCritic, SonicOnPolicyRunner
-from .sonic_ppo import SonicPPO
+from .tracking_policy import TrackingActorCritic, TrackingOnPolicyRunner
+from .tracking_ppo import TrackingPPO
 
 GROUP = "sapg_group"
 AUX = ("sapg_leader_logp", "sapg_leader_value", "sapg_leader_target")
@@ -44,7 +45,7 @@ class ConditionedMLP(nn.Sequential):
         return x
 
 
-class SonicSAPGPolicy(SonicActorCritic):
+class TrackingSAPGPolicy(TrackingActorCritic):
     def __init__(self, *args, sapg, **kwargs):
         super().__init__(*args, **kwargs)
         self.sapg = dict(sapg)
@@ -116,7 +117,7 @@ def with_group(obs, ids):
     return out
 
 
-class SonicSAPG(SonicPPO):
+class TrackingSAPG(TrackingPPO):
     def __init__(self, *args, sapg, **kwargs):
         super().__init__(*args, **kwargs)
         if self.is_multi_gpu:
@@ -283,7 +284,7 @@ class SonicSAPG(SonicPPO):
                 bounds=bounds,
                 sapg_transfer_loss=off_loss,
                 sapg_transfer_value=off_value,
-                sonic_reconstruction=rec,
+                tracking_reconstruction=rec,
                 kl=kl,
             ).items():
                 totals[key] = totals.get(key, 0.0) + float(val.detach())
@@ -293,7 +294,7 @@ class SonicSAPG(SonicPPO):
         return {k: v / batches for k, v in totals.items()}
 
 
-class SonicSAPGRunner(SonicOnPolicyRunner):
+class TrackingSAPGRunner(TrackingOnPolicyRunner):
     def _construct_algorithm(self, obs):
         torch.set_float32_matmul_precision("highest")
         p = dict(self.policy_cfg)
@@ -301,10 +302,10 @@ class SonicSAPGRunner(SonicOnPolicyRunner):
         a = dict(self.alg_cfg)
         a.pop("class_name", None)
         sapg = self.cfg["sapg"]
-        model = SonicSAPGPolicy(
+        model = TrackingSAPGPolicy(
             obs, self.cfg["obs_groups"], self.env.num_actions, sapg=sapg, **p
         ).to(self.device)
-        alg = SonicSAPG(model, sapg=sapg, device=self.device, multi_gpu_cfg=self.multi_gpu_cfg, **a)
+        alg = TrackingSAPG(model, sapg=sapg, device=self.device, multi_gpu_cfg=self.multi_gpu_cfg, **a)
         alg.init_storage(
             "rl", self.env.num_envs, self.num_steps_per_env, obs, [self.env.num_actions]
         )
@@ -318,12 +319,13 @@ class SonicSAPGRunner(SonicOnPolicyRunner):
 
     def load(self, path, load_optimizer=True, map_location=None):
         data = torch.load(path, map_location=map_location or self.device, weights_only=False)
+        upgrade_teacher_metadata(data)
         if data.get("sapg_config") is not None:
             if data["sapg_config"] != self.cfg["sapg"]:
                 raise ValueError("SAPG configuration differs")
             return super().load(path, load_optimizer, map_location)
-        if data.get("sonic_config") != self.policy_cfg["sonic"]:
-            raise ValueError("Teacher SONIC configuration differs")
+        if data.get("tracking_config") != self.policy_cfg["tracking"]:
+            raise ValueError("Teacher Tracking configuration differs")
         self.alg.policy.load_teacher(data["model_state_dict"])
         self.current_learning_iteration = data["iter"] + 1
         print(

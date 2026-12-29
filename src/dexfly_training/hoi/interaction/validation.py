@@ -1,4 +1,4 @@
-"""C0 syntax and scene/time validation; acceptance is not physical feasibility."""
+"""Command syntax and scene/time validation; acceptance is not physical feasibility."""
 
 import copy
 import json

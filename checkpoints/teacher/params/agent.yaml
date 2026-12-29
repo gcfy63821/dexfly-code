@@ -50,7 +50,7 @@ policy:
   init_noise_std: 1.0
   noise_std_type: scalar
   release_normalization: true
-  sonic:
+  tracking:
     bottleneck: continuous
     future_frames: 6
     future_spacing_s: 0.1

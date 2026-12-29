@@ -1,6 +1,6 @@
 # pyright: reportGeneralTypeIssues=false
 # ruff: noqa: E402, E501
-"""Train structured goal-conditioned 22-action System0 using the existing PPO pipeline."""
+"""Train structured goal-conditioned 22-action teacher using the existing PPO pipeline."""
 
 import argparse
 import json
@@ -9,14 +9,15 @@ import sys
 from pathlib import Path
 
 from isaaclab.app import AppLauncher
+from dexfly_training.checkpoint_io import teacher_settings, upgrade_teacher_metadata
 
 p = argparse.ArgumentParser(description=__doc__)
-p.add_argument("--config", type=Path, required=True)
+p.add_argument("--config", type=Path, default=(Path(__file__).parent / "configs" / "teacher.yaml"))
 p.add_argument("--sequences", type=Path, required=True)
 p.add_argument(
     "--settings",
     type=Path,
-    required=True,
+    default=(Path(__file__).parent / "configs" / "robot.json"),
     help="Robot/action JSON; checkpoint weights are not used",
 )
 p.add_argument("--output", type=Path, required=True)
@@ -31,8 +32,11 @@ p.add_argument(
     type=Path,
     help="Convert a full-observation teacher checkpoint, omit wrist XY from actor/critic; restart optimizers",
 )
-p.add_argument("--num-envs", type=int, default=4096)
-p.add_argument("--iterations", type=int, default=2000)
+p.add_argument("--num-envs", type=int, default=8192)
+p.add_argument(
+    "--iterations", type=int, default=5000,
+    help="Updates in this invocation, added to any resumed progress (default: 5000)",
+)
 p.add_argument("--seed", type=int, default=42)
 p.add_argument(
     "--scene-seed",
@@ -55,6 +59,16 @@ p.add_argument(
     type=Path,
     help="Packed full-train SharpaDex free-hand windows; resample free-hand scenes at reset",
 )
+p.add_argument(
+    "--unbounded-teacher-std",
+    action="store_true",
+    help="Reproduce the original run with unconstrained learned action noise.",
+)
+p.add_argument(
+    "--current-contacts-only",
+    action="store_true",
+    help="Read current contact forces on demand without unused substep history.",
+)
 AppLauncher.add_app_launcher_args(p)
 p.set_defaults(headless=True)
 a = p.parse_args()
@@ -75,25 +89,30 @@ if world_size > 1:
 import yaml
 
 stage = yaml.safe_load(a.config.read_text())
-if world_size > 1 and not stage.get("sonic"):
+if a.unbounded_teacher_std:
+    stage.pop("action_std_range", None)
+    stage["ppo"].pop("min_learning_rate", None)
+if a.current_contacts_only:
+    stage["current_contacts_only"] = True
+if world_size > 1 and not stage.get("tracking"):
     p.error("Multi-rank entry currently supports this teacher recipe only")
-if a.warmstart_no_wrist_xyz and not stage.get("sonic", {}).get("no_wrist_xyz"):
-    p.error("XYZ warmstart requires sonic.no_wrist_xyz")
-if a.warmstart_no_wrist_xy and not stage.get("sonic", {}).get("no_wrist_xy"):
-    p.error("No-XY warmstart requires sonic.no_wrist_xy")
-if a.resume and stage.get("sonic"):
-    previous_sonic = json.loads((a.resume.parent / "params/hand_motion.json").read_text())[
+if a.warmstart_no_wrist_xyz and not stage.get("tracking", {}).get("no_wrist_xyz"):
+    p.error("XYZ warmstart requires tracking.no_wrist_xyz")
+if a.warmstart_no_wrist_xy and not stage.get("tracking", {}).get("no_wrist_xy"):
+    p.error("No-XY warmstart requires tracking.no_wrist_xy")
+if a.resume and stage.get("tracking"):
+    previous_tracking = teacher_settings(a.resume)[
         "stage"
-    ].get("sonic", {})
-    for key, value in stage["sonic"].items():
-        if previous_sonic.get(key) != value:
+    ].get("tracking", {})
+    for key, value in stage["tracking"].items():
+        if previous_tracking.get(key) != value:
             raise ValueError(f"Teacher resume configuration differs: {key}")
 if a.grasp_library:
     stage["grasp_library"] = str(a.grasp_library.resolve())
 if stage["stage"] == 3 and not stage.get("grasp_library") and not a.smoke:
     p.error("Formal Stage3 requires a measured --grasp-library from Stage2 evaluation")
 from dexfly_training.hoi.data.reference_dataset import read_manifest
-from dexfly_training.hoi.system0_v1.data import allocate_fixed_scenes
+from dexfly_training.hoi.control.data import allocate_fixed_scenes
 
 keys = read_manifest(a.sequences)
 scene_seed = base_seed if a.scene_seed is None else a.scene_seed
@@ -146,8 +165,8 @@ try:
     from isaaclab_tasks.utils import parse_env_cfg
 
     import dexfly_training.hoi.tasks  # noqa: F401
-    from dexfly_training.hoi.system0_v1.environment import configure_v1, goals
-    from dexfly_training.hoi.system0_v1.policy import V1OnPolicyRunner
+    from dexfly_training.hoi.control.environment import configure_v1, goals
+    from dexfly_training.hoi.control.policy import V1OnPolicyRunner
     from dexfly_training.hoi.tasks.manager_based.sharpa_hand_local.agents.rsl_rl_ppo_cfg import (
         HandLocalPPORunnerCfg,
     )
@@ -160,18 +179,18 @@ try:
 
     torch.set_num_threads(1)
     if a.resume and stage.get("initialization_curriculum_steps", 0):
-        from dexfly_training.hoi.system0_v1.data import resumed_curriculum_steps
+        from dexfly_training.hoi.control.data import resumed_curriculum_steps
 
-        previous = json.loads((a.resume.parent / "params/hand_motion.json").read_text())
+        previous = teacher_settings(a.resume)
         restored_iteration = torch.load(a.resume, map_location="cpu", weights_only=False)["iter"]
         rollout_steps = previous["stage"].get("ppo", {}).get("num_steps_per_env", 32)
         stage["initialization_curriculum_offset_steps"] = (
             (restored_iteration + 1) * rollout_steps
-            if stage.get("sonic")
+            if stage.get("tracking")
             else resumed_curriculum_steps(previous, restored_iteration, rollout_steps)
         )
     if a.resume and stage.get("spatial_augmentation", {}).get("curriculum_ramp_steps"):
-        previous = json.loads((a.resume.parent / "params/hand_motion.json").read_text())
+        previous = teacher_settings(a.resume)
         restored_iteration = torch.load(a.resume, map_location="cpu", weights_only=False)["iter"]
         steps = previous["stage"].get("ppo", {}).get("num_steps_per_env", 32)
         start_iteration = previous.get("spatial_curriculum_start_iteration")
@@ -185,7 +204,7 @@ try:
     wrist_curriculum = stage.get("wrist_offset", {})
     wrist_start_iteration = 0
     if wrist_curriculum and a.resume:
-        previous = json.loads((a.resume.parent / "params/hand_motion.json").read_text())
+        previous = teacher_settings(a.resume)
         restored_iteration = torch.load(a.resume, map_location="cpu", weights_only=False)["iter"]
         wrist_start_iteration = previous.get("wrist_offset_start_iteration", restored_iteration + 1)
         wrist_curriculum["curriculum_offset_steps"] = max(
@@ -193,7 +212,7 @@ try:
         ) * stage.get("ppo", {}).get("num_steps_per_env", 32)
     force_curriculum = stage.get("object_force_curriculum", {})
     if force_curriculum.get("curriculum_ramp_steps") and a.resume:
-        previous = json.loads((a.resume.parent / "params/hand_motion.json").read_text())
+        previous = teacher_settings(a.resume)
         restored_iteration = torch.load(a.resume, map_location="cpu", weights_only=False)["iter"]
         steps = previous["stage"].get("ppo", {}).get("num_steps_per_env", 32)
         start_iteration = previous.get("object_force_curriculum_start_iteration")
@@ -206,7 +225,7 @@ try:
     if object_curriculum.get("ramp_steps"):
         object_curriculum.setdefault("offset_steps", 0)
         if a.resume:
-            previous = json.loads((a.resume.parent / "params/hand_motion.json").read_text())
+            previous = teacher_settings(a.resume)
             previous_curriculum = previous["stage"].get("object_reset_noise_curriculum", {})
             if previous_curriculum.get("ramp_steps"):
                 restored_iteration = torch.load(a.resume, map_location="cpu", weights_only=False)[
@@ -257,12 +276,12 @@ try:
         cfg.commands.reference.sharpadex_full_pool_coverage = str(
             a.output / "sharpadex_coverage.json"
         )
-    sonic = stage.get("sonic")
-    if sonic:
-        from dexfly_training.hoi.system0_v1.sonic_environment import configure_sonic
-        from dexfly_training.hoi.system0_v1.sonic_policy import SonicOnPolicyRunner
+    tracking = stage.get("tracking")
+    if tracking:
+        from dexfly_training.hoi.control.tracking_environment import configure_tracking
+        from dexfly_training.hoi.control.tracking_policy import TrackingOnPolicyRunner
 
-        actor_width, critic_width = configure_sonic(cfg, stage, a.output / "patterns")
+        actor_width, critic_width = configure_tracking(cfg, stage, a.output / "patterns")
     else:
         actor_width, critic_width = configure_v1(cfg, stage, a.output / "patterns")
     from isaaclab.managers import RewardTermCfg
@@ -278,11 +297,17 @@ try:
         )
         + "\n"
     )
-    from dexfly_training.hoi.system0_v1.auxiliary_objects import (
+    from dexfly_training.hoi.control.auxiliary_objects import (
         configure_auxiliary_objects,
     )
 
     configure_auxiliary_objects(cfg)
+    if stage.get("current_contacts_only"):
+        from .contact_sampling import current_contacts_only
+
+        changed = current_contacts_only(cfg.scene)
+        print(f"[Contacts] Current forces only for {len(changed)} sensors", flush=True)
+        (params / "contact_sampling.json").write_text(json.dumps(changed, indent=2))
     env = gym.make("Sharpa-Hand-Local-v0", cfg=cfg).unwrapped
     errors = verify_object_assignment(env)
     if errors:
@@ -323,8 +348,8 @@ try:
         print("[ButtonSchedule]", button_summary, flush=True)
     if stage.get("object_pose_dr"):
         pose_dr = stage["object_pose_dr"]
-        bias_pos = env._sonic_pose_bias_pos
-        bias_rot = env._sonic_pose_bias_rot
+        bias_pos = env._tracking_pose_bias_pos
+        bias_rot = env._tracking_pose_bias_rot
         if pose_dr.get("bias_pos_m", 0) > 0 and not bool(bias_pos.abs().max() > 0):
             raise ValueError(
                 "Object pose DR position bias was not written into the observation buffer"
@@ -390,7 +415,7 @@ try:
     if stage.get("object_reset_position_noise_m", 0.0) or stage.get(
         "object_reset_yaw_noise_rad", 0.0
     ):
-        from dexfly_training.hoi.system0_v1.geometry import rotation_error
+        from dexfly_training.hoi.control.geometry import rotation_error
 
         present = cmd.object_present.bool()
         actual = env.scene["object"].data
@@ -517,6 +542,7 @@ try:
     )
     agent = HandLocalPPORunnerCfg()
     agent.seed = a.seed
+    agent.max_iterations = a.iterations
     agent.device = a.device
     agent.save_interval = int(stage.get("save_interval", 100))
     agent.obs_groups = {"policy": ["policy"], "critic": ["critic"]}
@@ -548,6 +574,9 @@ try:
     for key, value in ppo.items():
         if key in ("init_noise_std", "num_steps_per_env"):
             continue
+        if key == "min_learning_rate" and tracking:
+            config["algorithm"][key] = value
+            continue
         if key not in config["algorithm"]:
             raise ValueError(f"Unknown PPO setting: {key}")
         config["algorithm"][key] = value
@@ -557,17 +586,15 @@ try:
         config["algorithm"]["freeze_actor_updates"] = int(
             stage.get("button_freeze_actor_updates", 0)
         )
-    if sonic:
-        sonic = dict(sonic, history_length=stage.get("history_length", 8))
+    if tracking:
+        tracking = dict(tracking, history_length=stage.get("history_length", 8))
         if a.resume:
-            sonic = json.loads((a.resume.parent / "params/hand_motion.json").read_text())["stage"][
-                "sonic"
+            tracking = teacher_settings(a.resume)["stage"][
+                "tracking"
             ]
         elif a.warmstart_checkpoint:
-            previous_sonic = json.loads(
-                (a.warmstart_checkpoint.parent / "params/hand_motion.json").read_text()
-            )["stage"]["sonic"]
-            if previous_sonic.get("no_wrist_xy", False):
+            previous_tracking = teacher_settings(a.warmstart_checkpoint)["stage"]["tracking"]
+            if previous_tracking.get("no_wrist_xy", False):
                 raise ValueError("Warmstart source already omits XY; use resume")
             for key in (
                 "bottleneck",
@@ -576,20 +603,20 @@ try:
                 "future_spacing_s",
                 "history_length",
             ):
-                if sonic.get(key) != previous_sonic.get(key):
+                if tracking.get(key) != previous_tracking.get(key):
                     raise ValueError("No-XY warmstart requires same " + key)
-            sonic.update(
-                reference_mean=previous_sonic["reference_mean"],
-                reference_std=previous_sonic["reference_std"],
+            tracking.update(
+                reference_mean=previous_tracking["reference_mean"],
+                reference_std=previous_tracking["reference_std"],
             )
         else:
-            sonic["reference_mean"] = env.sonic_bank["mean"].cpu().tolist()
-            sonic["reference_std"] = env.sonic_bank["std"].cpu().tolist()
-        stage["sonic"] = sonic
-        config["policy"]["sonic"] = sonic
+            tracking["reference_mean"] = env.tracking_bank["mean"].cpu().tolist()
+            tracking["reference_std"] = env.tracking_bank["std"].cpu().tolist()
+        stage["tracking"] = tracking
+        config["policy"]["tracking"] = tracking
     metadata = dict(
         settings,
-        architecture="hand_hoi_sonic_v1" if sonic else "system0_v1_structured",
+        architecture="hand_hoi_tracking_v1" if tracking else "control_structured",
         stage=stage,
         action_dim=action_dim,
         actor_observation_width=actor_width,
@@ -624,7 +651,7 @@ try:
             + 1
         )
     elif a.resume:
-        previous = json.loads((a.resume.parent / "params/hand_motion.json").read_text())
+        previous = teacher_settings(a.resume)
         spatial_start_iteration = previous.get("spatial_curriculum_start_iteration")
         if spatial_start_iteration is None:
             spatial_start_iteration = (
@@ -639,7 +666,7 @@ try:
         metadata["wrist_offset_start_iteration"] = wrist_start_iteration
     if force_curriculum:
         if a.resume:
-            previous = json.loads((a.resume.parent / "params/hand_motion.json").read_text())
+            previous = teacher_settings(a.resume)
             force_start_iteration = previous.get("object_force_curriculum_start_iteration")
             if force_start_iteration is None:
                 force_start_iteration = (
@@ -650,7 +677,7 @@ try:
         metadata["object_force_curriculum_start_iteration"] = force_start_iteration
     if stage.get("object_reset_noise_curriculum", {}).get("ramp_steps"):
         if a.resume:
-            previous = json.loads((a.resume.parent / "params/hand_motion.json").read_text())
+            previous = teacher_settings(a.resume)
             start_iteration = previous.get("object_reset_noise_curriculum_start_iteration")
             if start_iteration is None:
                 previous_curriculum = previous["stage"].get("object_reset_noise_curriculum", {})
@@ -696,41 +723,42 @@ try:
     )
     wrapped = RslRlVecEnvWrapper(env, clip_actions=1.0)
     if force_curriculum:
-        from dexfly_training.hoi.system0_v1.object_force_curriculum import (
+        from dexfly_training.hoi.control.object_force_curriculum import (
             install_object_force_curriculum,
         )
 
         install_object_force_curriculum(wrapped, env, cmd, force_curriculum)
         print("[ObjectForce] curriculum configured:", force_curriculum, flush=True)
-    runner_class = SonicOnPolicyRunner if sonic else V1OnPolicyRunner
+    runner_class = TrackingOnPolicyRunner if tracking else V1OnPolicyRunner
     if stage.get("sapg"):
-        if not sonic or world_size != 1:
-            raise ValueError("SAPG currently requires single-GPU SONIC")
-        from dexfly_training.hoi.system0_v1.sonic_sapg import SonicSAPGRunner
+        if not tracking or world_size != 1:
+            raise ValueError("SAPG currently requires single-GPU Tracking")
+        from dexfly_training.hoi.control.tracking_sapg import TrackingSAPGRunner
 
         config["sapg"] = stage["sapg"]
         (params / "agent.yaml").write_text(yaml.safe_dump(config))
-        runner_class = SonicSAPGRunner
+        runner_class = TrackingSAPGRunner
     runner = runner_class(wrapped, config, log_dir=str(a.output), device=a.device)
     if world_size > 1:
         runner.alg.broadcast_parameters()
         if not a.resume:
-            sonic["reference_mean"] = runner.alg.policy.actor.reference_mean.cpu().tolist()
-            sonic["reference_std"] = runner.alg.policy.actor.reference_std.cpu().tolist()
+            tracking["reference_mean"] = runner.alg.policy.actor.reference_mean.cpu().tolist()
+            tracking["reference_std"] = runner.alg.policy.actor.reference_std.cpu().tolist()
             (params / "hand_motion.json").write_text(json.dumps(metadata, indent=2) + "\n")
     if a.warmstart_checkpoint:
-        from dexfly_training.hoi.system0_v1.sonic_observation import (
+        from dexfly_training.hoi.control.tracking_observation import (
             no_xy_checkpoint,
         )
 
         checkpoint = torch.load(a.warmstart_checkpoint, map_location=a.device, weights_only=False)
+        upgrade_teacher_metadata(checkpoint)
         converted = no_xy_checkpoint(
             checkpoint,
             runner.alg.policy.state_dict(),
             stage.get("history_length", 8),
             drop_xyz=bool(a.warmstart_no_wrist_xyz),
         )
-        converted["sonic_config"] = sonic
+        converted["tracking_config"] = tracking
         converted_path = params / (
             "warmstart_no_xyz.pt" if a.warmstart_no_wrist_xyz else "warmstart_no_xy.pt"
         )
@@ -743,11 +771,11 @@ try:
             flush=True,
         )
     if a.resume:
-        previous = json.loads((a.resume.parent / "params/hand_motion.json").read_text())
+        previous = teacher_settings(a.resume)
         if previous.get("architecture") != metadata["architecture"]:
             raise ValueError("Resume requires the same architecture")
         if previous.get("action_dim", 22) == 22 and action_dim == 28:
-            from dexfly_training.hoi.system0_v1.warmstart import (
+            from dexfly_training.hoi.control.warmstart import (
                 expand_wrist_checkpoint,
             )
 
@@ -768,20 +796,39 @@ try:
                     flush=True,
                 )
         runner.alg.learning_rate = runner.alg.optimizer.param_groups[0]["lr"]
-        if stage.get("resume_learning_rate") is not None:
-            resume_lr = float(stage["resume_learning_rate"])
+        # Change the starting rate once at the reward transition. Later resumes
+        # in the same phase keep the rate adapted by PPO.
+        resume_lr = stage.get("resume_learning_rate")
+        prior = previous["stage"]
+        entering_object_only = (
+            stage.get("reward_mode") == "object_only" and prior.get("reward_mode") != "object_only"
+        )
+        entering_full = (
+            a.config.name == "full.yaml" and not prior.get("trajectory_slip", False)
+        )
+        if resume_lr is None and (entering_object_only or entering_full):
+            resume_lr = stage["ppo"]["learning_rate"]
+        if resume_lr is not None:
+            resume_lr = float(resume_lr)
             if not 0 < resume_lr < float("inf"):
                 raise ValueError("resume_learning_rate must be finite and positive")
-            for group in runner.alg.optimizer.param_groups:
-                group["lr"] = resume_lr
+            for optimizer in (runner.alg.optimizer, getattr(runner.alg, "critic_optimizer", None)):
+                if optimizer is not None:
+                    for group in optimizer.param_groups:
+                        group["lr"] = resume_lr
             runner.alg.learning_rate = resume_lr
             runner.alg.actor_warmup_learning_rate = resume_lr
             print("[PostTrain] learning rate overridden to", resume_lr, flush=True)
+    if stage.get("action_std_range") is not None:
+        from dexfly_training.exploration import limit_teacher_std
+
+        limit_teacher_std(runner.alg, stage["action_std_range"])
+        print("[Teacher] Action std bounds", stage["action_std_range"], flush=True)
     if stage.get("button_reset_completed_updates", False):
         runner.alg.completed_updates = 0
     if world_size > 1:
         print(
-            f"[SONIC distributed] rank={rank}/{world_size} device={a.device} local_envs={a.num_envs} total_envs={a.num_envs * world_size}",
+            f"[Tracking distributed] rank={rank}/{world_size} device={a.device} local_envs={a.num_envs} total_envs={a.num_envs * world_size}",
             flush=True,
         )
     if a.smoke and world_size > 1:
@@ -798,19 +845,19 @@ try:
 
         install_training_telemetry(env, runner, a.output / "button_update_metrics.jsonl")
     runner.learn(num_learning_iterations=a.iterations, init_at_random_ep_len=False)
-    if os.environ.get("SONIC_TENSORBOARD_LOCAL_DIR") and rank == 0:
+    if os.environ.get("DEXFLY_TENSORBOARD_LOCAL_DIR") and rank == 0:
         import shutil
 
         runner.writer.flush()
         runner.writer.close()
-        for event_file in Path(os.environ["SONIC_TENSORBOARD_LOCAL_DIR"]).glob(
+        for event_file in Path(os.environ["DEXFLY_TENSORBOARD_LOCAL_DIR"]).glob(
             "events.out.tfevents.*"
         ):
             try:
                 shutil.copy2(event_file, a.output / event_file.name)
             except OSError as exc:
                 print(
-                    f"[SONIC] TensorBoard copy deferred: {exc}; local file: {event_file}",
+                    f"[Tracking] TensorBoard copy deferred: {exc}; local file: {event_file}",
                     flush=True,
                 )
     if getattr(env, "button_reference_editor", None) is not None:
@@ -833,13 +880,13 @@ try:
         cmd.sharpadex_full_pool.write_coverage()
     distributed_state_max_difference = None
     if world_size > 1:
-        from dexfly_training.hoi.system0_v1.sonic_distributed import (
+        from dexfly_training.hoi.control.tracking_distributed import (
             state_max_difference,
         )
 
         distributed_state_max_difference = state_max_difference(runner.alg.policy)
         print(
-            "[SONIC distributed] final model/buffer max difference:",
+            "[Tracking distributed] final model/buffer max difference:",
             distributed_state_max_difference,
             flush=True,
         )
@@ -850,7 +897,7 @@ try:
     hand_reward_zero_for_hoi = None
     actor_goal_mask_valid = None
     if free_hand.any() and stage["stage"] >= 2:
-        from dexfly_training.hoi.system0_v1.environment import (
+        from dexfly_training.hoi.control.environment import (
             contact_reward,
             final_object_reward,
             object_orientation_reward,
@@ -866,7 +913,7 @@ try:
         if not object_rewards_zero_for_free_hand:
             raise ValueError("Object rewards must be zero for free hand references")
     if stage.get("reward_mode") == "mixed_goal":
-        from dexfly_training.hoi.system0_v1.environment import (
+        from dexfly_training.hoi.control.environment import (
             free_hand_reward,
             goal_lift_hold_reward,
         )
@@ -879,15 +926,15 @@ try:
     if a.smoke and (
         stage.get("actor_goal_reference_only") or stage.get("actor_seed_goal_reference_only")
     ):
-        from dexfly_training.hoi.system0_v1.sonic_environment import (
-            sonic_actor_reference,
+        from dexfly_training.hoi.control.tracking_environment import (
+            tracking_actor_reference,
         )
-        from dexfly_training.hoi.system0_v1.sonic_reference import (
+        from dexfly_training.hoi.control.tracking_reference import (
             GROUPS,
             unpack_reference,
         )
 
-        features, mask, valid = unpack_reference(sonic_actor_reference(env), env.cfg.sonic_frames)
+        features, mask, valid = unpack_reference(tracking_actor_reference(env), env.cfg.tracking_frames)
         expected_joint = bool(stage.get("actor_seed_goal_reference_only"))
         contact_goal = bool(stage.get("actor_contact_goal_only"))
         hoi = ~free_hand
@@ -928,6 +975,18 @@ try:
             raise ValueError(
                 f"Goal-only actor reference validation failed: {[key for key, value in checks.items() if not value]}"
             )
+    contact_summary = None
+    if stage["stage"] >= 2 and stage.get("force_weight", 0) > 0 and (~free_hand).any():
+        from dexfly_training.hoi.control.environment import contact_reward
+
+        scores = contact_reward(env)[~free_hand]
+        contact_summary = {
+            "reduction": "mean_of_five_finger_scores_per_env",
+            "object_envs": scores.numel(),
+            "min": float(scores.min()),
+            "max": float(scores.max()),
+            "finite": bool(torch.isfinite(scores).all()),
+        }
     (a.output / "runtime_validation.json").write_text(
         json.dumps(
             {
@@ -939,9 +998,10 @@ try:
                 "total_num_envs": a.num_envs * world_size,
                 "distributed_state_max_difference": distributed_state_max_difference,
                 "goal_fields_finite": bool(torch.isfinite(goals(env)["packed"]).all()),
+                "final_contact_scores": contact_summary,
                 "iterations": a.iterations,
-                "sonic_no_wrist_xy": bool(stage.get("sonic", {}).get("no_wrist_xy", False)),
-                "sonic_no_wrist_xyz": bool(stage.get("sonic", {}).get("no_wrist_xyz", False)),
+                "tracking_no_wrist_xy": bool(stage.get("tracking", {}).get("no_wrist_xy", False)),
+                "tracking_no_wrist_xyz": bool(stage.get("tracking", {}).get("no_wrist_xyz", False)),
                 "spatial_curriculum_scale": getattr(cmd, "spatial_curriculum_scale", 1.0),
                 "spatial_translation_range_actual_m": [
                     cmd.spatial_translation.amin(0).tolist(),

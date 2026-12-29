@@ -35,7 +35,7 @@ class HandMotionEnvCfg(DirectRLEnvCfg):
     state_space = 0
     sim = SimulationCfg(dt=1 / 120, render_interval=4)
     scene = InteractiveSceneCfg(num_envs=64, env_spacing=1.0, replicate_physics=True)
-    dataset_root = "/data/system0_hand_commands"
+    dataset_root = "/data/hand_commands"
     split = "train"
     hold_s = 1.0
     reset_noise_rad = 0.05

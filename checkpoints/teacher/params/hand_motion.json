@@ -71,11 +71,11 @@
     0.8726499676704407,
     0.6981499195098877
   ],
-  "robot_usd": "/mnt/cpfs/workspace/rq_ws/dexhand_hoi_learning/audit/assets/right_sharpa_floating_vendor_filters.usd",
+  "robot_usd": "assets/right_sharpa_floating_vendor_filters.usd",
   "reference_training_mode": "trajectory",
   "achieved_targets": null,
   "contact_targets": null,
-  "architecture": "hand_hoi_sonic_v1",
+  "architecture": "hand_hoi_tracking_v1",
   "stage": {
     "action_delay_max_steps": 3,
     "action_smoothing_alpha": 0.4,
@@ -147,7 +147,7 @@
       0
     ],
     "slip_weight": 0,
-    "sonic": {
+    "tracking": {
       "bottleneck": "continuous",
       "latent_dim": 32,
       "levels": [
@@ -350,13 +350,9 @@
     "checkpoint_joint_order_sidecar": true,
     "button_teacher": {
       "mode": "command_timed",
-      "event_manifest": "/mnt/cpfs/workspace/rq_ws/outputs/teacher_restored_button_20261125/data/button_events.json",
-      "mode_allocation": "/mnt/cpfs/workspace/rq_ws/outputs/teacher_restored_button_20261125/data/modes_seed42_shard1.json",
-      "priority_manifest": "/mnt/cpfs/workspace/rq_ws/outputs/full_hoi_wrist_offset_20261026/contact_priority/priority_samples.csv",
       "schedule_seed": 42,
       "delay_max_frames": 90,
       "hold_frames": 150,
-      "episode_log": "/mnt/cpfs/workspace/rq_ws/outputs/teacher_restored_button_direct_10200_20261125/train/seed42/button/segment_11450_12200/episodes.jsonl",
       "warmup_updates": 0,
       "ramp_updates": 0
     }
@@ -379,8 +375,6 @@
   "total_num_envs": 8192,
   "selected_references": 6632,
   "candidate_references": 20435,
-  "initialization": "/mnt/cpfs/workspace/rq_ws/outputs/teacher_restored_button_direct_10200_20261125/train/seed42/button/segment_10700_11450/model_11450.pt",
-  "source_sequences": "/mnt/cpfs/workspace/rq_ws/outputs/teacher_restored_button_direct_10200_20261125/data/train.json",
   "smoke": false,
   "sharpadex_full_pool": null,
   "spatial_curriculum_start_iteration": 2201,

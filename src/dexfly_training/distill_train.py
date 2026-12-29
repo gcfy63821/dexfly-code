@@ -9,17 +9,20 @@ import time
 from pathlib import Path
 
 from isaaclab.app import AppLauncher
+from dexfly_training.checkpoint_io import teacher_agent, teacher_settings
 
 p = argparse.ArgumentParser()
-for key in ("teacher", "student-init", "manifest", "output"):
+for key in ("teacher", "manifest", "output"):
     p.add_argument("--" + key, type=Path, required=True)
 p.add_argument(
     "--robot-usd", type=Path, help="Sharpa USD asset; defaults to this recipe's settings"
 )
 p.add_argument("--algorithm", choices=["mixed", "dexx"], required=True)
+p.add_argument("--student-init", type=Path, help="Optional pretrained actor")
+p.add_argument("--grasp-curriculum", action="store_true")
 p.add_argument("--sweep", type=int, default=0)
 p.add_argument("--episodes", type=int, default=20)
-p.add_argument("--approach-lift-m", type=float, default=0.0)
+p.add_argument("--approach-lift-m", type=float)
 p.add_argument("--beta-floor", type=float, default=0.0)
 p.add_argument("--replay-path", type=Path)
 p.add_argument("--replay-capacity", type=int, default=200000)
@@ -79,6 +82,8 @@ modes = {r["rollout_mode"] for r in rows}
 if len(modes) != 1:
     raise ValueError("Mixed reference pause modes in one scene")
 mode = next(iter(modes))
+if a.approach_lift_m is None:
+    a.approach_lift_m = 0.08 if mode == "precontact" else 0.0
 form_steps = 30 if mode == "legacy" else 0
 from .dagger import BETAS, DaggerLearner, execute_action, replay_values
 
@@ -86,7 +91,9 @@ if a.architecture and a.beta_rounds_per_stage:
     a.sweep = min(4, a.episode_offset // a.beta_rounds_per_stage)
 beta = max(a.beta_floor, BETAS[a.sweep]) if a.algorithm == "dexx" else 0.0
 if a.algorithm == "dexx" and a.replay_path is None:
-    raise ValueError("Replay path required")
+    if a.resume:
+        p.error("Provide the original --replay-path when resuming DAgger")
+    a.replay_path = a.output / "replay.pt"
 refs = a.output / "references.json"
 refs.write_text(json.dumps(paths))
 os.environ.update(
@@ -96,20 +103,18 @@ os.environ.update(
     SHARPA_DATA_ROOT=os.environ.get("SHARPA_DATA_ROOT", str(Path(__file__).resolve().parents[2] / "data")),
     SHARPA_WRIST_RANDOM="0",
 )
-settings = json.loads((a.teacher.parent / "params/hand_motion.json").read_text())
+settings = teacher_settings(a.teacher)
 settings["robot_usd"] = str(
     a.robot_usd
-    or json.loads(Path(__file__).with_name("teacher_settings.json").read_text())["robot_usd"]
+    or json.loads((Path(__file__).parent / "configs" / "robot.json").read_text())["robot_usd"]
 )
 if not Path(settings["robot_usd"]).is_absolute():
     settings["robot_usd"] = str((Path(__file__).resolve().parents[2] / settings["robot_usd"]).resolve())
 if not Path(settings["robot_usd"]).is_file():
     raise FileNotFoundError(settings["robot_usd"])
-stage = dict(settings["stage"])
-stage.pop("button_teacher", None)
-stage.update(grasp_library=None, schedule_ratios=[1.0, 0.0, 0.0], real_hand_joint_limits=True)
-# The teacher checkpoint carries the original wrist and spatial randomization.
-# Do not import a different historical experiment's stage here.
+from .student_recipe import grasp_curriculum, student_stage
+
+stage = student_stage(settings)
 (a.output / "recipe.json").write_text(
     json.dumps(
         dict(
@@ -147,7 +152,6 @@ try:
     import gymnasium as gym
     import numpy as np
     import torch
-    import yaml
     from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
     from isaaclab_tasks.utils import parse_env_cfg
 
@@ -157,12 +161,12 @@ try:
     from dexfly_training.hoi.interaction.interface_student import (
         initialize_interface,
     )
-    from dexfly_training.hoi.system0_v1.environment import (
+    from dexfly_training.hoi.control.environment import (
         _contact,
         _object_contact_by_finger,
     )
-    from dexfly_training.hoi.system0_v1.sonic_environment import configure_sonic
-    from dexfly_training.hoi.system0_v1.sonic_policy import SonicOnPolicyRunner
+    from dexfly_training.hoi.control.tracking_environment import configure_tracking
+    from dexfly_training.hoi.control.tracking_policy import TrackingOnPolicyRunner
     from dexfly_training.hoi.tasks.manager_based.sharpa_hand_local.contact_teacher import (
         configure_contact_teacher,
     )
@@ -178,7 +182,7 @@ try:
     cfg = parse_env_cfg("Sharpa-Hand-Local-v0", device=a.device, num_envs=len(rows))
     cfg.seed = a.seed
     configure_contact_teacher(cfg, None, settings["robot_usd"], settings, physical_reset=True)
-    configure_sonic(cfg, stage)
+    configure_tracking(cfg, stage)
     cfg.commands.reference.random_start = False
     for name in ("reference_done", "time_out", "dropped"):
         if hasattr(cfg.terminations, name):
@@ -192,9 +196,9 @@ try:
         .contiguous(),
         joint_ids=cmd.wrist_ids[3:],
     )
-    runner = SonicOnPolicyRunner(
+    runner = TrackingOnPolicyRunner(
         wrapped,
-        yaml.safe_load((a.teacher.parent / "params/agent.yaml").read_text()),
+        teacher_agent(a.teacher),
         log_dir=None,
         device=env.device,
     )
@@ -302,11 +306,18 @@ try:
     torch.set_rng_state(initial_cpu_rng)
     torch.cuda.set_rng_state_all(initial_cuda_rng)
     groups, remaining = reset.reset()
-    saved = torch.load(
-        (a.resume / "student.pt") if a.resume else a.student_init,
-        map_location="cpu",
-        weights_only=False,
-    )
+    if a.resume or a.student_init:
+        saved = torch.load(
+            (a.resume / "student.pt") if a.resume else a.student_init,
+            map_location="cpu",
+            weights_only=False,
+        )
+    else:
+        from .init_student import initialize
+
+        saved = initialize(settings, a.seed)
+        if not a.architecture:
+            torch.save(saved, a.output / "initial_student.pt")
     if saved["metadata"]["joint_names"] != settings["joint_names"]:
         raise ValueError("Joint order mismatch")
     if not a.resume and not a.warmstart:
@@ -418,6 +429,9 @@ try:
             else episode_index * 5 // a.episodes,
         )
         beta = max(a.beta_floor, BETAS[a.sweep]) if a.algorithm == "dexx" else 0.0
+        scales = {}
+        if a.grasp_curriculum:
+            scales = grasp_curriculum(cmd.cfg, env.common_step_counter, 1 - beta)
         reset.output = a.output
         reset.episode = episode_index
         torch.manual_seed(a.seed + episode_index)
@@ -761,6 +775,7 @@ try:
                 update=learner.updates,
                 sweep=a.sweep,
                 beta=beta,
+                **scales,
                 valid_samples=valid_samples,
                 control_steps=int(env.common_step_counter),
                 elapsed_s=time.time() - started,

@@ -190,19 +190,25 @@ def _log_patterns(env, ids, reason):
     joint, tip = masks(
         env.v1_pattern_ids[ids], cmd.object_present[ids], env.cfg.v1_full_reference_observation
     )
+    # Transfer each batch once instead of synchronizing CUDA for every log field per reset.
+    times = (cmd.time_step[ids] * env.step_dt).tolist()
+    episodes = cmd.env_episode[ids].tolist()
+    patterns = env.v1_pattern_ids[ids].tolist()
+    valid = env.v1_object_goal_valid[ids].tolist()
+    joint_rows, tip_rows = joint.tolist(), tip.tolist()
     with (Path(env.cfg.v1_log_dir) / "pattern_events.jsonl").open("a") as stream:
         for row, i in enumerate(ids.tolist()):
             stream.write(
                 json.dumps(
                     {
                         "step": env.common_step_counter,
-                        "time_s": float(cmd.time_step[i] * env.step_dt),
+                        "time_s": times[row],
                         "env_id": i,
-                        "reference_key": env.v1_records[int(cmd.env_episode[i])]["key"],
-                        "pattern": PATTERNS[int(env.v1_pattern_ids[i])],
-                        "joint_mask": joint[row].cpu().tolist(),
-                        "tip_mask": tip[row].cpu().tolist(),
-                        "object_valid": bool(env.v1_object_goal_valid[i]),
+                        "reference_key": env.v1_records[episodes[row]]["key"],
+                        "pattern": PATTERNS[patterns[row]],
+                        "joint_mask": joint_rows[row],
+                        "tip_mask": tip_rows[row],
+                        "object_valid": bool(valid[row]),
                         "reason": reason,
                     }
                 )
@@ -572,12 +578,9 @@ def progress_reward(env):
 
 
 def contact_reward(env):
-    forces = _object_contact_by_finger(env)
-    from dexfly_training.hoi.benchmark.tactile_observation import (
-        bounded_force_score,
-    )
+    from .rewards import penalty_force
 
-    return bounded_force_score(forces, 5.0, 20.0).mean(-1) * _reward_goal(env)["object_valid"]
+    return penalty_force(_object_contact_by_finger(env), _reward_goal(env)["object_valid"])
 
 
 def retention_reward(env):
@@ -598,17 +601,17 @@ def goal_lift_hold_reward(env):
     return lift_contact_score(actual_lift, desired_lift, contacts, g["object_valid"])
 
 
-def sonic_contact_goal_reward(env, force_threshold_N=0.5):
+def tracking_contact_goal_reward(env, force_threshold_N=0.5):
     """Reward object-filtered fingertip-pad contacts inside the commanded patches.
 
     Contact points/normals come from PhysX; FK proximity is never counted as
     contact. The actor receives only the static command, not these measurements.
     """
-    if not hasattr(env, "_sonic_contact_goal_points"):
+    if not hasattr(env, "_tracking_contact_goal_points"):
         return torch.zeros(env.num_envs, device=env.device)
     from dexfly_training.hoi.benchmark.physics import read_object_contact_regions
 
-    from .sonic_contact import contact_goal_region_score
+    from .tracking_contact import contact_goal_region_score
 
     obj = env.scene["object"].data
     point_rows = []
@@ -628,10 +631,10 @@ def sonic_contact_goal_reward(env, force_threshold_N=0.5):
     points = torch.stack(point_rows, dim=1)
     normals = torch.stack(normal_rows, dim=1)
     measured = torch.stack(valid_rows, dim=1)
-    required = env._sonic_contact_goal_mask
-    goal_points = env._sonic_contact_goal_points
-    goal_normals = env._sonic_contact_goal_normals
-    radius = env._sonic_contact_goal_radius
+    required = env._tracking_contact_goal_mask
+    goal_points = env._tracking_contact_goal_points
+    goal_normals = env._tracking_contact_goal_normals
+    radius = env._tracking_contact_goal_radius
     distance = (points - goal_points).norm(dim=-1)
     # Require a compatible surface orientation as well as a point in the patch.
     normal_ok = (normals * goal_normals).sum(-1) >= 0.5
@@ -666,6 +669,7 @@ def slip_penalty(env):
     obj = env.scene["object"].data
     enabled = g["object_valid"] & (
         (env.cfg.v1_task_mode == "hold")
+        | getattr(env.cfg, "v1_trajectory_slip", False)
         | (getattr(env.cfg, "v1_reward_mode", "standard") == "mixed_goal")
     )
     return unwanted_link_slip(
@@ -997,6 +1001,7 @@ def configure_v1(cfg, settings, log_dir=None):
     cfg.v1_object_goal_type = settings.get("object_goal_type", "trajectory_waypoint")
     if cfg.v1_object_goal_type not in ["trajectory_waypoint", "terminal_pose"]:
         raise ValueError("Unsupported object goal type")
+    cfg.v1_trajectory_slip = bool(settings.get("trajectory_slip", False))
     cfg.v1_task_mode = settings.get("task_mode", "trajectory")
     if cfg.v1_task_mode not in ["trajectory", "hold", "rotation", "translation"]:
         raise ValueError("Unsupported task mode")

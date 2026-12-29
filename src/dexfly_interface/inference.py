@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from dexfly_interface.checkpoint_io import prompt_name
 
 from .history_models import HistoryTransformer
 from .interface_student import InterfaceStudent
@@ -12,7 +13,7 @@ from .unified_goal import UnifiedGoalStudent
 
 
 def unified_joint_packet(goal_q, finger_mask):
-    """One valid static J prompt for U1; zero-valued joints remain valid."""
+    """One valid joint prompt for the combined student; zero-valued joints remain valid."""
     from .masked_goal import finger_to_joint_mask
     q = torch.as_tensor(np.asarray(goal_q, dtype=np.float32)).reshape(1, 22)
     fingers = torch.as_tensor(np.asarray(finger_mask, dtype=np.float32)).reshape(1, 5)
@@ -43,11 +44,11 @@ class StudentRuntime:
         saved = torch.load(checkpoint, map_location="cpu", weights_only=False)
         self.metadata = saved["metadata"]
         state = saved["student_state_dict"]
-        self.arm = self.metadata.get("arm")
-        if self.arm == "u1_mixed":
+        self.arm = prompt_name(self.metadata.get("arm"))
+        if self.arm == "combined":
             self.model = UnifiedGoalStudent(state["base.action_scale"], state["base.action_offset"])
             self.frame_width = 107
-        elif self.arm in ("s1_masked_joint", "s3_masked_tip"):
+        elif self.arm in ("joint", "fingertip"):
             self.model = IndependentGoalStudent(
                 state["base.action_scale"], state["base.action_offset"], self.arm
             )
@@ -107,13 +108,13 @@ class StudentRuntime:
         self.frames.append(x.copy())
         h = np.stack([self.frames[0]] * (8 - len(self.frames)) + list(self.frames))
         history = torch.as_tensor(h[None], device=self.device)
-        if self.arm == "u1_mixed":
+        if self.arm == "combined":
             if packet is None:
-                raise ValueError("U1 requires an explicit packet and active modality mask")
+                raise ValueError("The combined student requires an explicit packet and active modality mask")
             packet = {k: torch.as_tensor(v, dtype=torch.float32, device=self.device)
                       for k, v in packet.items()}
             action = self.model(history, packet)
-        elif self.arm in ("s1_masked_joint", "s3_masked_tip"):
+        elif self.arm in ("joint", "fingertip"):
             q = torch.as_tensor(np.asarray(goal_q, dtype=np.float32)[None], device=self.device)
             fm = torch.as_tensor(np.asarray(finger_mask, dtype=np.float32)[None], device=self.device)
             action = self.model(history, q, fm)

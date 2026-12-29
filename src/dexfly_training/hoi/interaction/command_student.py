@@ -83,7 +83,7 @@ def command_one_hot(grasp_id, phase, age_s, *, device=None, include_grasp_id=Tru
     ).float()
 
 
-class C0CommandStudent(nn.Module):
+class CommandStudent(nn.Module):
     def __init__(self, num_grasps=5):
         super().__init__()
         self.num_grasps = num_grasps
@@ -100,14 +100,14 @@ class C0CommandStudent(nn.Module):
         return self.head(hidden[-1])
 
 
-class C0CommandRuntime:
+class CommandRuntime:
     """Inference-only joint-target adapter; the arm/wrist is controlled externally."""
 
     def __init__(self, checkpoint, device="cpu"):
         saved = torch.load(checkpoint, map_location=device, weights_only=False)
         self.metadata = saved["metadata"]
         self.num_grasps = int(self.metadata.get("num_grasps", 5))
-        self.model = C0CommandStudent(self.num_grasps).to(device)
+        self.model = CommandStudent(self.num_grasps).to(device)
         self.model.load_state_dict(saved["student_state_dict"])
         self.model.eval()
         expected = [f"right_{name}" for name in HAND_JOINT_SUFFIXES]
@@ -162,7 +162,7 @@ class C0CommandRuntime:
         raw = self.model(torch.from_numpy(history[None]).to(self.device))[0].cpu().numpy()
         if phase == 2:
             # A RELEASE command has an exact actuator target. Use it directly:
-            # the selected SONIC experts themselves sometimes leave the hand
+            # the selected Tracking experts themselves sometimes leave the hand
             # partly closed after a short release segment.
             raw = np.clip(-self.offset / self.scale, -1, 1)
             nominal = np.zeros(22, np.float32)
@@ -223,7 +223,7 @@ class BinaryGraspRuntime:
     """Two-command interface for the CLOSE/OPEN grasp ablation."""
 
     def __init__(self, checkpoint, device="cpu"):
-        self.policy = C0CommandRuntime(checkpoint, device=device)
+        self.policy = CommandRuntime(checkpoint, device=device)
         if self.policy.num_grasps != 1 or not self.policy.metadata.get("binary_command", False):
             raise ValueError("Expected a binary CLOSE/OPEN checkpoint")
 

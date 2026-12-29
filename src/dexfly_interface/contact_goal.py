@@ -4,7 +4,7 @@ from torch import nn
 
 from dexfly_interface.hand_goal_student import HandGoalStudent
 
-ARMS = ("s6_contact_state", "s7_contact_position", "s8_temporal_contact")
+ARMS = ("contact_state", "contact_position", "temporal_contact")
 TIME_OFFSETS = (0., .1, .2, .4)
 
 
@@ -13,7 +13,7 @@ def gather_contact_goal(bank, command, arm, finger_mask):
         raise ValueError(arm)
     device = command.device
     offset = torch.tensor([round(t / command.dt) for t in TIME_OFFSETS], device=device)
-    if arm == "s8_temporal_contact":
+    if arm == "temporal_contact":
         indices = torch.minimum(command.time_step[:, None] + offset[None],
                                 command.valid_steps[command.env_episode, None] - 1)
     else:
@@ -36,8 +36,8 @@ class ContactGoalStudent(nn.Module):
             raise ValueError(arm)
         self.arm = arm
         self.base = HandGoalStudent(action_scale, action_offset)
-        width = {"s6_contact_state": 10, "s7_contact_position": 30,
-                 "s8_temporal_contact": 4 * 30 + 4}[arm]
+        width = {"contact_state": 10, "contact_position": 30,
+                 "temporal_contact": 4 * 30 + 4}[arm]
         self.goal_encoder = nn.Sequential(nn.Linear(width, 128), nn.ELU(),
                                           nn.Linear(128, 64), nn.ELU())
 
@@ -47,7 +47,7 @@ class ContactGoalStudent(nn.Module):
 
     def forward(self, history, state, mask, position, pos_mask):
         n = len(history)
-        k = 4 if self.arm == "s8_temporal_contact" else 1
+        k = 4 if self.arm == "temporal_contact" else 1
         if (state.shape != (n, k, 5) or mask.shape != state.shape or
                 position.shape != (n, k, 5, 3) or pos_mask.shape != state.shape):
             raise ValueError("Contact goal dimensions differ")
@@ -61,7 +61,7 @@ class ContactGoalStudent(nn.Module):
         base = self.base
         _, hidden = base.history(base.frame((history - base.state_mean) / base.state_scale))
         components = [state.flatten(1), mask.flatten(1)]
-        if self.arm != "s6_contact_state":
+        if self.arm != "contact_state":
             components += [(position * pos_mask[..., None] / .1).flatten(1), pos_mask.flatten(1)]
         if k == 4:
             components.append(history.new_tensor(TIME_OFFSETS)[None].expand(n, -1))

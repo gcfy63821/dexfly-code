@@ -91,7 +91,7 @@ class ButtonGraspInterface:
         if not self.active:
             self.student.reset()
             self.active = True
-        if self.student.arm == "u1_mixed" and packet is None:
+        if self.student.arm == "combined" and packet is None:
             packet = unified_joint_packet(self.goal_q, self.finger_mask)
         return self.student.step(local_frame, goal_q=self.goal_q,
                                  finger_mask=self.finger_mask, packet=packet)

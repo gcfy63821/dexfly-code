@@ -7,12 +7,12 @@ from torch import nn
 from torch.distributions import Normal, TransformedDistribution
 from torch.distributions.transforms import TanhTransform
 
-from .c0_command_student import C0CommandStudent
+from .command_student import CommandStudent
 from .grasp_rl import generalized_advantage
 
 
 class ClusterMixedPPO:
-    """Train C0-style local hand actor with online DAgger and task PPO losses."""
+    """Train local hand actor with online DAgger and task PPO losses."""
 
     def __init__(
         self, saved, critic_width, device, actor_lr=3e-6, critic_lr=3e-4, initial_std=0.08
@@ -33,7 +33,7 @@ class ClusterMixedPPO:
                     saved["metadata"]["interface"], saved["metadata"].get("history_length", 8)
                 ).to(device)
         else:
-            self.student = C0CommandStudent(count).to(device)
+            self.student = CommandStudent(count).to(device)
         self.student.load_state_dict(saved["student_state_dict"])
         self.action_scale = torch.as_tensor(saved["action_scale"], device=device).float()
         self.action_offset = torch.as_tensor(saved["action_offset"], device=device).float()

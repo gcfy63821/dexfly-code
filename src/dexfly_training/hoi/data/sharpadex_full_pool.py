@@ -94,11 +94,11 @@ class SharpaDexFullPool:
         cmd.valid_steps[slots] = valid
         cmd.q_seed[slots] = hand[torch.arange(len(slots), device=cmd.device), valid - 1]
         cmd.ref_phase[slots] = 0  # Free motion has no grasp phase semantics.
-        bank = getattr(cmd._env, "sonic_bank", None)
+        bank = getattr(cmd._env, "tracking_bank", None)
         if bank is not None:
             rows = bank["mapping"][slots]
             if rows.unique().numel() != rows.numel():
-                raise ValueError("SONIC bank shared a dynamic SharpaDex row")
+                raise ValueError("Tracking bank shared a dynamic SharpaDex row")
             bounds = cmd.robot.data.soft_joint_pos_limits[0, cmd.hand_ids]
             bank["features"][rows, :, :22] = (hand - bounds.mean(-1)) / (
                 (bounds[:, 1] - bounds[:, 0]) / 2

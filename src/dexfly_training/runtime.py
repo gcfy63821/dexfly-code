@@ -19,7 +19,7 @@ class ResetRuntime:
         if approach_lift_m:
             if not all(r["rollout_mode"] == "precontact" for r in rows):
                 raise ValueError("Approach clearance only tested with precontact mode")
-            from approach import install_approach_clearance
+            from .approach import install_approach_clearance
 
             install_approach_clearance(
                 self.cmd,

@@ -1,4 +1,4 @@
-"""Pure tensor utilities for contact-conditioned SONIC tasks."""
+"""Pure tensor utilities for contact-conditioned Tracking tasks."""
 
 import torch
 

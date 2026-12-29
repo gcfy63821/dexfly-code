@@ -20,7 +20,7 @@ def test_released_students_load_and_act():
     ]
     for name in paths:
         runtime = StudentRuntime(ROOT / "checkpoints" / name / "student.pt")
-        packet = unified_joint_packet(np.zeros(22), np.ones(5)) if runtime.arm == "u1_mixed" else None
+        packet = unified_joint_packet(np.zeros(22), np.ones(5)) if runtime.arm == "combined" else None
         action = runtime.step(np.zeros(107), goal_q=np.zeros(22), finger_mask=np.ones(5), packet=packet)
         assert action.shape == (22,) and np.isfinite(action).all(), name
 

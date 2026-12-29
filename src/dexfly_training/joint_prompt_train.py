@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 from isaaclab.app import AppLauncher
+from dexfly_training.checkpoint_io import teacher_settings
 
 p = argparse.ArgumentParser()
 for key in ("student", "manifest", "output"):
@@ -28,8 +29,14 @@ p.add_argument(
     action="store_true",
     help="Use the existing fixed-evaluation physical settings for a randomization ablation",
 )
+p.add_argument("--evaluate", action="store_true", help="Score deterministic 30-frame handoff and HOLD5; no updates")
 AppLauncher.add_app_launcher_args(p)
 a = p.parse_args()
+if a.evaluate:
+    if a.resume_rl:
+        p.error("Evaluation only loads the actor")
+    a.nominal = True
+    a.updates = 1  # number of passes through the scene bank
 T = a.teacher
 rows = json.loads(a.manifest.read_text())
 n = len(rows)
@@ -45,19 +52,18 @@ os.environ.update(
     SHARPA_DATA_ROOT=os.environ.get("SHARPA_DATA_ROOT", str(Path(__file__).resolve().parents[2] / "data")),
     SHARPA_WRIST_RANDOM="0",
 )
-settings = json.loads((T.parent / "params/hand_motion.json").read_text())
+settings = teacher_settings(T)
 settings["robot_usd"] = str(
     a.robot_usd
-    or json.loads(Path(__file__).with_name("teacher_settings.json").read_text())["robot_usd"]
+    or json.loads((Path(__file__).parent / "configs" / "robot.json").read_text())["robot_usd"]
 )
 if not Path(settings["robot_usd"]).is_absolute():
     settings["robot_usd"] = str((Path(__file__).resolve().parents[2] / settings["robot_usd"]).resolve())
 if not Path(settings["robot_usd"]).is_file():
     raise FileNotFoundError(settings["robot_usd"])
-stage = dict(settings["stage"])
-stage.pop("button_teacher", None)
-stage.update(grasp_library=None, schedule_ratios=[1.0, 0.0, 0.0], real_hand_joint_limits=True)
-# Keep the teacher checkpoint's stage randomization for this new cleaned-data run.
+from .student_recipe import student_stage
+
+stage = student_stage(settings)
 if a.nominal:
     stage.update(
         control_dr=False,
@@ -88,14 +94,14 @@ if a.nominal:
             stage=stage,
             actor_observation="H8x129: original feedback107 + fixed desired finger q22; no object state or pose goal",
             reward="(two_contacts + frozen*(4*retained + 2*two_contacts*clamp(height/.02,0,1)) - 2*excess_force20N - .02*action_delta)/30 + terminal 10*HOLD5",
-            learning="pure PPO; full finite episode gamma=1 lambda=1; only 30 student-control frames have policy gradients",
+            learning="deterministic evaluation" if a.evaluate else "pure PPO; full finite episode gamma=1 lambda=1; only 30 student-control frames have policy gradients",
             actor_lr=3e-6,
             critic_lr=3e-4,
             initial_latent_std=0.04,
             epochs=3,
             actor_batch=512,
             critic_batch=1024,
-            optimizer="restored PPO optimizer/critic/log_std"
+            optimizer=None if a.evaluate else "restored PPO optimizer/critic/log_std"
             if a.resume_rl
             else "new PPO optimizer/critic/log_std; DAgger student weights and action mapping inherited",
             challenge="same as paired eval: T-5, 30 policy frames, fixed PD targets, 8cm lift/5cm translation, 180 post frames",
@@ -119,11 +125,11 @@ try:
     )
     from dexfly_training.hoi.interaction.grasp_student import grasp_observation
     from dexfly_training.hoi.interaction.handoff_context import HandoffQContext
-    from dexfly_training.hoi.system0_v1.environment import (
+    from dexfly_training.hoi.control.environment import (
         _contact,
         _object_contact_by_finger,
     )
-    from dexfly_training.hoi.system0_v1.sonic_environment import configure_sonic
+    from dexfly_training.hoi.control.tracking_environment import configure_tracking
     from dexfly_training.hoi.tasks.manager_based.sharpa_hand_local.contact_teacher import (
         configure_contact_teacher,
     )
@@ -144,7 +150,7 @@ try:
     cfg = parse_env_cfg("Sharpa-Hand-Local-v0", device=a.device, num_envs=n)
     cfg.seed = a.seed
     configure_contact_teacher(cfg, None, settings["robot_usd"], settings, physical_reset=True)
-    configure_sonic(cfg, stage)
+    configure_tracking(cfg, stage)
     cfg.commands.reference.random_start = False
     for name in ("reference_done", "time_out", "dropped"):
         if hasattr(cfg.terminations, name):
@@ -255,6 +261,10 @@ try:
             -1,
         )
 
+    if a.evaluate:
+        from dexfly_interface.interface_student import InterfaceStudent
+        actor = InterfaceStudent("contact_establishment_q", 8).to(device).eval()
+        actor.load_state_dict(saved["student_state_dict"])
     learner = None
     started = time.time()
     total_policy = 0
@@ -283,7 +293,7 @@ try:
         history = frame[:, None].expand(-1, 8, -1).clone()
         open_action = ((reset.open_q - offset) / scale).clamp(-1, 1)
         previous_raw = open_action.clone()
-        if learner is None:
+        if not a.evaluate and learner is None:
             learner = StablePPO(saved, critic_input(groups, 0).shape[-1], device, 3e-6, 3e-4, 0.04)
             if a.resume_rl:
                 if a.student.resolve() != (a.resume_rl / "student.pt").resolve():
@@ -309,8 +319,11 @@ try:
                         - env.scene.env_origins[newly, 2]
                     )
                     frozen |= newly
-                critic = critic_input(groups, tick)
-                raw, logprob, value = learner.act(history, critic)
+                if a.evaluate:
+                    raw = actor(history)
+                else:
+                    critic = critic_input(groups, tick)
+                    raw, logprob, value = learner.act(history, critic)
                 if not torch.isfinite(raw).all():
                     raise RuntimeError("Nonfinite action")
                 applied = torch.where((tick < switch)[:, None], open_action, raw)
@@ -350,20 +363,21 @@ try:
                 policy_valid = valid & ~frozen
                 total_reward += reward * valid
                 # MC returns at complete task termination; no unobserved tail.
-                buffer.append(
-                    dict(
-                        history=history,
-                        critic=critic,
-                        action=raw,
-                        log_prob=logprob,
-                        value=value,
-                        next_value=torch.zeros_like(value),
-                        reward=reward,
-                        terminal=ending,
-                        valid=valid,
-                        policy_valid=policy_valid,
+                if not a.evaluate:
+                    buffer.append(
+                        dict(
+                            history=history,
+                            critic=critic,
+                            action=raw,
+                            log_prob=logprob,
+                            value=value,
+                            next_value=torch.zeros_like(value),
+                            reward=reward,
+                            terminal=ending,
+                            valid=valid,
+                            policy_valid=policy_valid,
+                        )
                     )
-                )
                 frame = grasp_observation(tactile_actor_state(env).clone(), 107)
                 frame[:, 44:66] = applied
                 history = torch.cat((history[:, 1:], context.append(frame)[:, None]), 1)
@@ -394,6 +408,8 @@ try:
                     raise RuntimeError("Training HOLD5 differs from existing evaluator")
                 audit.append(dict(key=row["key"], **scores))
             (a.output / "first_episode_scoring_audit.json").write_text(json.dumps(audit, indent=2))
+        if a.evaluate:
+            break
         batch = {k: torch.stack([r[k] for r in buffer]) for k in buffer[0]}
         if not all(torch.isfinite(v).all() for v in batch.values()):
             raise RuntimeError("Nonfinite rollout")
@@ -433,7 +449,9 @@ try:
             )
     (a.output / "complete.json").write_text(
         json.dumps(
-            dict(
+            dict(episodes=n, hold5=int(successes.sum()), seed=a.seed, updates=0,
+                 mode="deterministic_30", checkpoint=str(a.student))
+            if a.evaluate else dict(
                 updates=a.updates,
                 episodes=n * a.updates,
                 checkpoint=str(a.output / f"update_{a.updates:04d}/student.pt"),

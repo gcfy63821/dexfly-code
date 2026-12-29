@@ -2,7 +2,7 @@
 
 `INDEX.json` lists shipped files and byte sizes. `teacher/model.pt` is the privileged simulation teacher; `teacher/params/` contains its final training settings. `student_init/student.pt` contains student initialization weights.
 
-The teacher was first trained with joint hand/object/contact rewards, then continued with object-only rewards. The bundled `teacher/params/hand_motion.json` describes the final continuation stage. See [the two-phase teacher recipe](../training/README.md#teacher) for both stages.
+The teacher was first trained with joint hand/object/contact rewards, then continued with object-only rewards. The bundled `teacher/params/hand_motion.json` describes the final continuation stage. The [current public training workflow](../training/README.md#dexx-force-training) uses a different reward schedule.
 
 | Model | Role | Input |
 | --- | --- | --- |

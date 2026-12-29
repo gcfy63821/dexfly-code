@@ -1,4 +1,4 @@
-"""Short, mass-scaled object pushes during SONIC teacher training."""
+"""Short, mass-scaled object pushes during Tracking teacher training."""
 
 import torch
 

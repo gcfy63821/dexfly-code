@@ -1,4 +1,4 @@
-"""Isaac Lab reward terms for the button-conditioned SONIC teacher."""
+"""Isaac Lab reward terms for the button-conditioned Tracking teacher."""
 
 import torch
 
@@ -14,7 +14,7 @@ from .training_rewards import (
 
 
 def _state(env):
-    from ..system0_v1.release_reward_adapter import initialize
+    from ..control.release_reward_adapter import initialize
 
     initialize(env)
     editor = env.button_training_editor
@@ -35,7 +35,7 @@ def _state(env):
 
 
 def stage_hand_tracking(env):
-    from ..system0_v1.release_reward_adapter import hand_reward
+    from ..control.release_reward_adapter import hand_reward
 
     editor, cmd, _, _, no_contact = _state(env)
     q = cmd.robot.data.joint_pos[:, cmd.hand_ids]
@@ -74,8 +74,8 @@ def action_excess_penalty(env):
 
 def button_final_object_reward(env):
     """Keep the existing 30/5/1 terminal formula on the edited goal clock."""
-    from ..system0_v1.geometry import rotation_error
-    from ..system0_v1.spatial_augmentation import transform_position
+    from ..control.geometry import rotation_error
+    from ..control.spatial_augmentation import transform_position
 
     editor, cmd, _, _, _ = _state(env)
     end = editor.length - 1

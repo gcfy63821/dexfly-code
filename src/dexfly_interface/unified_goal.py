@@ -69,7 +69,7 @@ class UnifiedGoalStudent(nn.Module):
 
 class UnifiedGoalAdapter:
     def __init__(self, arm, count, device, seed, goal_q):
-        if arm not in ("u0_single", "u1_mixed"):
+        if arm not in ("single", "combined"):
             raise ValueError(arm)
         self.arm, self.device, self.goal_q = arm, device, goal_q
         generator = torch.Generator().manual_seed(seed)
@@ -77,14 +77,14 @@ class UnifiedGoalAdapter:
         self.finger = torch.ones(count, 5, device=device)
         self.static = torch.rand(count, generator=generator).to(device) < .25
         for i in range(count):
-            if arm == "u0_single" or torch.rand((), generator=generator).item() < .5:
+            if arm == "single" or torch.rand((), generator=generator).item() < .5:
                 available = torch.randperm(3, generator=generator)[:1]
             else:
                 k = int(torch.randint(2, 4, (), generator=generator))
                 available = torch.randperm(3, generator=generator)[:k]
                 self.static[i] = True
             self.modality[i, available.to(device)] = 1.
-            if arm == "u1_mixed":
+            if arm == "combined":
                 k = 5 if torch.rand((), generator=generator).item() < .3 else int(torch.randint(1, 5, (), generator=generator))
                 self.finger[i] = 0
                 self.finger[i, torch.randperm(5, generator=generator)[:k].to(device)] = 1
@@ -100,7 +100,7 @@ class UnifiedGoalAdapter:
         tip_mask = self.finger * self.modality[:, 1, None]
         tip = self.tips * tip_mask[:, :, None]
         state, contact_mask, position, point_mask = gather_contact_goal(contact_bank, command,
-            "s8_temporal_contact", self.finger)
+            "temporal_contact", self.finger)
         terminal = torch.as_tensor(contact_bank["lengths"], device=self.device).long() - 1
         episode = torch.arange(n, device=self.device)
         end_state = contact_bank["state"][episode, terminal].float()

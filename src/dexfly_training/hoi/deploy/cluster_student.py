@@ -1,4 +1,4 @@
-"""C0-C5 command student deployment; no Isaac Lab or object-state dependency."""
+"""Hand command student deployment; no Isaac Lab or object-state dependency."""
 
 from __future__ import annotations
 
@@ -10,9 +10,9 @@ from pathlib import Path
 import numpy as np
 
 from dexfly_training.hoi.assets import GENERATED_DIR
-from dexfly_training.hoi.interaction.c0_command_student import (
+from dexfly_training.hoi.interaction.command_student import (
     PHASES,
-    C0CommandRuntime,
+    CommandRuntime,
 )
 from dexfly_training.hoi.robots.constants import FINGER_NAMES, HAND_JOINT_SUFFIXES
 
@@ -181,7 +181,7 @@ class ClusterStudentDeploy:
     def __init__(
         self, checkpoint: str | Path, *, device: str = "cpu", urdf: str | Path | None = None
     ):
-        self.policy = C0CommandRuntime(str(checkpoint), device=device)
+        self.policy = CommandRuntime(str(checkpoint), device=device)
         if self.policy.num_grasps not in (5, 6):
             raise ValueError("This deploy interface expects a five- or six-command student")
         self.fk = TipFrameFK(urdf)

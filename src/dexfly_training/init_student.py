@@ -16,12 +16,21 @@ def main() -> None:
 
     import torch
 
+    payload = initialize(json.loads(args.settings.read_text()), args.seed)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(payload, args.output)
+    print(args.output)
+
+
+def initialize(settings, seed):
+    import torch
+
     from dexfly_training.hoi.interaction.interface_student import InterfaceStudent
 
-    settings = json.loads(args.settings.read_text())
-    torch.manual_seed(args.seed)
-    model = InterfaceStudent("contact_establishment_q", history_length=8)
-    payload = {
+    with torch.random.fork_rng(devices=[]):
+        torch.random.default_generator.manual_seed(seed)
+        model = InterfaceStudent("contact_establishment_q", history_length=8)
+    return {
         "student_state_dict": model.state_dict(),
         "action_scale": torch.tensor(settings["action_scale"], dtype=torch.float32),
         "action_offset": torch.tensor(settings["action_offset"], dtype=torch.float32),
@@ -37,9 +46,6 @@ def main() -> None:
             "actor_oracle_object_state": False,
         },
     }
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    torch.save(payload, args.output)
-    print(args.output)
 
 
 if __name__ == "__main__":

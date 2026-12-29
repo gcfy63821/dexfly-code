@@ -653,7 +653,7 @@ class SpiderReferenceCommand(CommandTerm):
         if not any(self.cfg.spatial_translation_m) and not self.cfg.spatial_yaw_rad:
             return position
         ids = slice(None) if ids is None else ids
-        from dexfly_training.hoi.system0_v1.spatial_augmentation import (
+        from dexfly_training.hoi.control.spatial_augmentation import (
             transform_position,
         )
 
@@ -665,7 +665,7 @@ class SpiderReferenceCommand(CommandTerm):
         if not self.cfg.spatial_yaw_rad:
             return quaternion
         ids = slice(None) if ids is None else ids
-        from dexfly_training.hoi.system0_v1.spatial_augmentation import (
+        from dexfly_training.hoi.control.spatial_augmentation import (
             transform_orientation,
         )
 
@@ -675,7 +675,7 @@ class SpiderReferenceCommand(CommandTerm):
         if not any(self.cfg.spatial_translation_m) and not self.cfg.spatial_yaw_rad:
             return wrist
         ids = slice(None) if ids is None else ids
-        from dexfly_training.hoi.system0_v1.spatial_augmentation import (
+        from dexfly_training.hoi.control.spatial_augmentation import (
             transform_wrist,
         )
 
@@ -774,7 +774,7 @@ class SpiderReferenceCommand(CommandTerm):
             self.open_hand_reset[open_ids] = True
             self.open_hand_pause_remaining[open_ids] = self.cfg.open_hand_reset_pause_steps
             self.time_step[open_ids] = 0
-        from dexfly_training.hoi.system0_v1.spatial_augmentation import (
+        from dexfly_training.hoi.control.spatial_augmentation import (
             spatial_curriculum_scale,
         )
 
@@ -793,7 +793,7 @@ class SpiderReferenceCommand(CommandTerm):
             (torch.rand(len(ids), device=self.device) * 2 - 1) * self.cfg.spatial_yaw_rad * scale
         )
         if self.cfg.wrist_offset_probability:
-            from dexfly_training.hoi.system0_v1.wrist_offset import (
+            from dexfly_training.hoi.control.wrist_offset import (
                 sample_wrist_offset,
             )
 
@@ -864,7 +864,7 @@ class SpiderReferenceCommand(CommandTerm):
         # `event_manager.apply(mode="reset")` runs BEFORE `command_manager.reset`
         # in `_reset_idx`, so an event that moves the object is overwritten by
         # the two lines above and the randomisation silently does nothing.
-        from dexfly_training.hoi.system0_v1.spatial_augmentation import (
+        from dexfly_training.hoi.control.spatial_augmentation import (
             spatial_curriculum_scale,
         )
 
@@ -915,7 +915,7 @@ class SpiderReferenceCommand(CommandTerm):
         )
 
         self.object.write_root_state_to_sim(root, env_ids=ids)
-        from dexfly_training.hoi.system0_v1.auxiliary_objects import (
+        from dexfly_training.hoi.control.auxiliary_objects import (
             reset_auxiliary_objects,
         )
 
@@ -927,7 +927,7 @@ class SpiderReferenceCommand(CommandTerm):
             editor.advance()
             target = self.wrist_reference
             if self.cfg.wrist_offset_probability:
-                from dexfly_training.hoi.system0_v1.wrist_offset import (
+                from dexfly_training.hoi.control.wrist_offset import (
                     apply_wrist_offset,
                 )
 
@@ -989,7 +989,7 @@ class SpiderReferenceCommand(CommandTerm):
             noise[:, 3:] *= self.cfg.wrist_noise_angular_scale
             target = target + noise
         if self.cfg.wrist_offset_probability:
-            from dexfly_training.hoi.system0_v1.wrist_offset import (
+            from dexfly_training.hoi.control.wrist_offset import (
                 apply_wrist_offset,
             )
 
@@ -1043,7 +1043,7 @@ class SpiderReferenceCommandCfg(CommandTermCfg):
     wrist_offset_curriculum_ramp_steps: int = 0
     wrist_offset_curriculum_offset_steps: int = 0
     interface: str = "sparse"
-    interface_targets_file: str = "audit/system0_interface_targets.json"
+    interface_targets_file: str = "audit/interface_targets.json"
     use_contact_labels: bool = True
     trajectory_reference_only: bool = False
     contact_targets_file: str | None = None

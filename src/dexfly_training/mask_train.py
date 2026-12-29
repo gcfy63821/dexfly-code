@@ -15,7 +15,7 @@ def run(command, log, env):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--arm", required=True, choices=("s1_masked_joint", "s3_masked_tip", "u1_mixed"))
+    p.add_argument("--arm", required=True, choices=("joint", "fingertip", "combined"))
     p.add_argument("--teacher", type=Path, required=True)
     p.add_argument("--train-precontact", type=Path, required=True)
     p.add_argument("--train-legacy", type=Path)
@@ -32,9 +32,9 @@ def main():
     if not 1 <= a.rounds <= 20:
         p.error("Rounds must be 1..20")
     env = os.environ.copy()
-    unified = a.arm == "u1_mixed"
+    unified = a.arm == "combined"
     if unified and (a.contact_bank_precontact is None or (a.train_legacy and a.contact_bank_legacy is None)):
-        p.error("u1_mixed needs a frozen teacher contact bank for each training mode")
+        p.error("combined needs a frozen teacher contact bank for each training mode")
     update_module = "dexfly_training.unified_update" if unified else "dexfly_training.mask_update"
     collect_module = "dexfly_training.unified_collect" if unified else "dexfly_training.mask_collect"
     package_src = str(Path(__file__).resolve().parents[1])

@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_masked_and_unified_update_commands(tmp_path):
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src")
-    for arm, module in (("s1_masked_joint", "dexfly_training.mask_update"),
-                        ("u1_mixed", "dexfly_training.unified_update")):
+    for arm, module in (("joint", "dexfly_training.mask_update"),
+                        ("combined", "dexfly_training.unified_update")):
         output = tmp_path / arm
         command = [sys.executable, "-m", module, "--arm", arm, "--device", "cpu",
                    "--output-root", str(output)]
@@ -28,7 +28,7 @@ def test_masked_and_unified_update_commands(tmp_path):
         (scene / "recipe.json").write_text(json.dumps({"manifest": "synthetic.json"}))
         samples = {"history": np.zeros((8, 8, 107), dtype=np.float32),
                    "teacher_action": np.zeros((8, 22), dtype=np.float32)}
-        if arm == "s1_masked_joint":
+        if arm == "joint":
             samples.update(goal_q=np.zeros((8, 22), dtype=np.float32),
                            finger_mask=np.ones((8, 5), dtype=np.float32))
         else:

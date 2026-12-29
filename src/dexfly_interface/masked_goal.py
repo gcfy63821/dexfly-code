@@ -5,7 +5,7 @@ from torch import nn
 from dexfly_interface.hand_goal_student import HandGoalStudent
 from dexfly_interface.hand_fk import HandFK
 
-ARMS = ("s1_masked_joint", "s3_masked_tip", "s4_temporal_joint", "s5_masked_temporal_joint")
+ARMS = ("joint", "fingertip", "temporal_joint", "masked_temporal_joint")
 TIME_OFFSETS = (0., .1, .2, .4)
 FINGER_JOINTS = ((0, 1, 2, 3, 4), (5, 6, 7, 8), (9, 10, 11, 12),
                  (13, 14, 15, 16), (17, 18, 19, 20, 21))
@@ -62,10 +62,10 @@ class IndependentGoalStudent(nn.Module):
             raise ValueError("Invalid finger mask")
         base = self.base
         jm = finger_to_joint_mask(finger_mask)
-        if self.arm == "s1_masked_joint":
+        if self.arm == "joint":
             return base(history, goal_q * jm, torch.zeros(batch, 5, 3, device=history.device),
                         jm, torch.zeros_like(finger_mask))
-        if self.arm == "s3_masked_tip":
+        if self.arm == "fingertip":
             if self._fk is None or self._fk.device != history.device:
                 self._fk = HandFK(device=history.device)
             tips = self._fk(goal_q)
